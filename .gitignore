@@ -1,0 +1,27 @@
+# Environment and secrets (never commit real values)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build output
+dist/
+dist-admin/
+*.tsbuildinfo
+
+# Dependencies
+node_modules/
+
+# Coverage and logs
+coverage/
+*.log
+
+# YouTube login cookies for yt-dlp
+*cookies*.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
