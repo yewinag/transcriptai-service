@@ -64,3 +64,35 @@ describe('AdminService detail views', () => {
     expect(find).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('AdminService.listRecentPosts', () => {
+  it('passes the paging from the query to the repository', async () => {
+    const listRecentPosts = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    const repository = { listRecentPosts } as unknown as AdminRepository;
+    await new AdminService(repository).listRecentPosts({ limit: '20', page: '3' });
+    expect(listRecentPosts).toHaveBeenCalledWith({ limit: 20, offset: 40 });
+  });
+
+  it('refuses a bad limit before querying', async () => {
+    const listRecentPosts = vi.fn();
+    const repository = { listRecentPosts } as unknown as AdminRepository;
+    await expect(new AdminService(repository).listRecentPosts({ limit: '500' })).rejects.toThrow(BadRequestException);
+    expect(listRecentPosts).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminService.listReviews', () => {
+  it('passes the paging from the query to the repository', async () => {
+    const listReviews = vi.fn().mockResolvedValue({ items: [], total: 0 });
+    const repository = { listReviews } as unknown as AdminRepository;
+    await new AdminService(repository).listReviews({ limit: '10', page: '2' });
+    expect(listReviews).toHaveBeenCalledWith({ limit: 10, offset: 10 });
+  });
+
+  it('refuses a bad page before querying', async () => {
+    const listReviews = vi.fn();
+    const repository = { listReviews } as unknown as AdminRepository;
+    await expect(new AdminService(repository).listReviews({ page: '0' })).rejects.toThrow(BadRequestException);
+    expect(listReviews).not.toHaveBeenCalled();
+  });
+});

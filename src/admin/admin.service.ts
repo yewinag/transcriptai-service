@@ -11,6 +11,8 @@ import {
   type AdminUserView,
   type AiUsageView,
   type PlanChangeView,
+  type RecentPostView,
+  type ReviewView,
   type SupportConversationDetail,
   type SupportConversationSummary,
 } from './admin.repository.js';
@@ -23,6 +25,7 @@ import {
 import {
   parseAiUsageFilters,
   parseId,
+  parsePaging,
   parsePlanChange,
   parseSupportFilters,
   parseUserFilters,
@@ -80,6 +83,14 @@ export class AdminService {
     query: Record<string, unknown>,
   ): Promise<{ items: SupportConversationSummary[]; total: number }> {
     return this.admin.listSupportConversations(parseSupportFilters(query));
+  }
+
+  async listReviews(query: Record<string, unknown>): Promise<{ items: ReviewView[]; total: number }> {
+    return this.admin.listReviews(parsePaging(query));
+  }
+
+  async listRecentPosts(query: Record<string, unknown>): Promise<{ items: RecentPostView[]; total: number }> {
+    return this.admin.listRecentPosts(parsePaging(query));
   }
 
   async getSupportConversation(idParam: unknown): Promise<SupportConversationDetail> {

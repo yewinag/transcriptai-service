@@ -148,7 +148,9 @@ export class AiService {
     }
     if (!canUseFeature(requester.tier, String(type))) {
       throw new ForbiddenException(
-        'This AI feature is available on Pro. The AI summary is available on Free and as a guest.',
+        requester.tier === 'guest'
+          ? 'Sign in to use this AI feature.'
+          : 'This AI feature is available on Pro.',
       );
     }
     const limit = AI_LIMITS[requester.tier];
@@ -258,7 +260,7 @@ export class AiService {
       throw this.toHttpError(error);
     }
     if (callId === null) {
-      throw this.toHttpError(new AiLimitError(`AI limit of ${limit} reached.`));
+      throw this.toHttpError(new AiLimitError(`You are in the daily limit of ${limit} AI requests.`));
     }
 
     const startedAt = Date.now();

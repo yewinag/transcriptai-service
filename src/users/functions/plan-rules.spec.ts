@@ -12,7 +12,7 @@ describe('plan rules', () => {
   const earlier = new Date('2026-12-07T10:00:00Z');
 
   it('sets the limits from the approved plan', () => {
-    expect(AI_LIMITS).toEqual({ guest: 10, free: 10, pro: 50 });
+    expect(AI_LIMITS).toEqual({ guest: 10, free: 40, pro: 40 });
   });
 
   it('keeps Pro active until its end date', () => {
@@ -38,10 +38,11 @@ describe('plan rules', () => {
   it.each([
     ['guest', 'summary', true],
     ['free', 'summary', true],
-    ['free', 'key_insights', false],
+    ['free', 'key_insights', true],
+    ['free', 'clean_transcript', true],
     ['free', 'structured_notes', false],
-    ['free', 'clean_transcript', false],
     ['guest', 'key_insights', false],
+    ['guest', 'clean_transcript', false],
     ['pro', 'summary', true],
     ['pro', 'key_insights', true],
     ['pro', 'structured_notes', true],

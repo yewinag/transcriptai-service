@@ -81,6 +81,27 @@ export interface SupportConversationDetail extends SupportConversationSummary {
   messages: SupportMessageView[];
 }
 
+export interface RecentPostView {
+  videoId: string;
+  title: string | null;
+  channelName: string | null;
+  thumbnailUrl: string | null;
+  viewer: { kind: 'registered'; email: string } | { kind: 'guest'; guestId: string };
+  lastViewedAt: Date;
+}
+
+/** A rating and written comment from the Contact or result page. Shown only to admins. */
+export interface ReviewView {
+  id: string;
+  viewer: { kind: 'registered'; email: string } | { kind: 'guest'; guestId: string };
+  page: 'contact' | 'result';
+  youtubeVideoId: string | null;
+  rating: number;
+  title: string;
+  description: string;
+  createdAt: Date;
+}
+
 export interface AdminUserDetailView extends AdminUserView {
   aiCallCount: number;
   aiTokenTotal: number;
@@ -335,6 +356,78 @@ export class AdminRepository {
   async findAiUsage(id: string): Promise<AiUsageView | null> {
     const row = await this.aiUsageQuery().where('log.id = :id', { id }).getRawOne<AiUsageView>();
     return row ?? null;
+  }
+
+  /**
+   * Videos users have opened, one row per viewer and video, most recently opened first.
+   * Reads video_requests, whose completed_at is updated each time the video is reopened.
+   */
+  async listRecentPosts(filters: {
+    limit: number;
+    offset: number;
+  }): Promise<{ items: RecentPostView[]; total: number }> {
+    const grouped = `SELECT v.youtube_video_id AS videoId, v.title, v.channel_name AS channelName,
+                            v.thumbnail_url AS thumbnailUrl, u.id AS userId, u.email AS userEmail,
+                            r.guest_session_id AS guestSessionId,
+                            MAX(COALESCE(r.completed_at, r.created_at)) AS lastViewedAt
+                       FROM video_requests r
+                       JOIN videos v ON v.id = r.video_id
+                       LEFT JOIN users u ON u.id = r.user_id
+                      WHERE r.status = 'completed' AND r.deleted_at IS NULL
+                      GROUP BY v.id, u.id, r.guest_session_id`;
+    const [{ total }] = await this.dataSource.query(
+      `SELECT COUNT(*) AS total FROM (${grouped}) posts`,
+    );
+    const rows: Array<Record<string, unknown>> = await this.dataSource.query(
+      `${grouped} ORDER BY lastViewedAt DESC, videoId DESC LIMIT ? OFFSET ?`,
+      [filters.limit, filters.offset],
+    );
+    return {
+      items: rows.map((row) => ({
+        videoId: String(row.videoId),
+        title: (row.title as string | null) ?? null,
+        channelName: (row.channelName as string | null) ?? null,
+        thumbnailUrl: (row.thumbnailUrl as string | null) ?? null,
+        viewer: row.userId !== null && row.userId !== undefined
+          ? { kind: 'registered', email: String(row.userEmail) }
+          : { kind: 'guest', guestId: String(row.guestSessionId) },
+        lastViewedAt: row.lastViewedAt as Date,
+      })),
+      total: Number(total),
+    };
+  }
+
+  /** Newest first. Joins users only to show the email; guest reviews show the guest session id. */
+  async listReviews(filters: {
+    limit: number;
+    offset: number;
+  }): Promise<{ items: ReviewView[]; total: number }> {
+    const [{ total }] = await this.dataSource.query('SELECT COUNT(*) AS total FROM feedback');
+    const rows: Array<Record<string, unknown>> = await this.dataSource.query(
+      `SELECT f.id, f.user_id AS userId, u.email AS userEmail, f.guest_session_id AS guestSessionId,
+              f.page, f.youtube_video_id AS youtubeVideoId, f.rating, f.title, f.description,
+              f.created_at AS createdAt
+         FROM feedback f
+         LEFT JOIN users u ON u.id = f.user_id
+        ORDER BY f.created_at DESC, f.id DESC
+        LIMIT ? OFFSET ?`,
+      [filters.limit, filters.offset],
+    );
+    return {
+      items: rows.map((row) => ({
+        id: String(row.id),
+        viewer: row.userId !== null && row.userId !== undefined
+          ? { kind: 'registered', email: String(row.userEmail) }
+          : { kind: 'guest', guestId: String(row.guestSessionId) },
+        page: row.page as ReviewView['page'],
+        youtubeVideoId: (row.youtubeVideoId as string | null) ?? null,
+        rating: Number(row.rating),
+        title: String(row.title),
+        description: String(row.description),
+        createdAt: row.createdAt as Date,
+      })),
+      total: Number(total),
+    };
   }
 
   private aiUsageQuery() {

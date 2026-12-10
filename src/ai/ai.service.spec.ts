@@ -185,7 +185,7 @@ describe('AiService', () => {
         provider: 'openai',
         model: 'm',
       },
-      50,
+      40,
     );
     expect(finish).toHaveBeenCalledWith('1', {
       status: 'succeeded',
@@ -276,7 +276,7 @@ describe('AiService', () => {
       expect(touch).not.toHaveBeenCalled();
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '7', guestSessionId: null }),
-        50,
+        40,
       );
     });
 
@@ -287,19 +287,15 @@ describe('AiService', () => {
 
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '7' }),
-        10,
+        40,
       );
     });
 
-    it.each([
-      ['key_insights', undefined],
-      ['structured_notes', undefined],
-      ['clean_transcript', undefined],
-    ])('refuses %s to a Free user before any work', async (type, language) => {
+    it('refuses structured_notes to a Free user before any work', async () => {
       currentPlan.mockResolvedValue('free');
 
       await expect(
-        service.create({ url: 'jNQXAC9IVRw', type, language }, '7'),
+        service.create({ url: 'jNQXAC9IVRw', type: 'structured_notes' }, '7'),
       ).rejects.toThrow(ForbiddenException);
       expect(reserve).not.toHaveBeenCalled();
       expect(generate).not.toHaveBeenCalled();
@@ -311,7 +307,7 @@ describe('AiService', () => {
       await expect(summary('my', '7')).resolves.toMatchObject({ language: 'my' });
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ feature: 'summary', outputLanguage: 'my' }),
-        10,
+        40,
       );
     });
 
@@ -331,7 +327,7 @@ describe('AiService', () => {
       expect(reserve).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({ feature: 'key_insights' }),
-        50,
+        40,
       );
     });
 

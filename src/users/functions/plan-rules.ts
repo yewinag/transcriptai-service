@@ -13,8 +13,8 @@ export const PRO_DAYS = 30;
 /** AI requests allowed in one window. Pro's limit is one pool across all AI features. */
 export const AI_LIMITS: Record<Tier, number> = {
   guest: 10,
-  free: 10,
-  pro: 50,
+  free: 40,
+  pro: 40,
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -36,11 +36,15 @@ export function proExpiry(now: Date): Date {
   return new Date(now.getTime() + PRO_DAYS * DAY_MS);
 }
 
+/** Features a signed-in Free user can use, in addition to the summary. */
+const FREE_FEATURES: readonly string[] = ['summary', 'clean_transcript', 'key_insights'];
+
 /**
- * Free and guests get the AI summary, in any language: the summary is AI, and
- * is not the transcript translation feature. Pro gets every AI feature.
+ * Guests get the AI summary only. Signed-in Free users also get the clean
+ * transcript and key insights. Pro gets every AI feature.
  */
 export function canUseFeature(tier: Tier, feature: string): boolean {
   if (tier === 'pro') return true;
+  if (tier === 'free') return FREE_FEATURES.includes(feature);
   return feature === 'summary';
 }

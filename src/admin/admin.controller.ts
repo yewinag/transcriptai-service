@@ -60,6 +60,16 @@ export class AdminController {
     return this.admin.getAiUsage(id);
   }
 
+  @Get('reviews')
+  listReviews(@Query() query: Record<string, unknown>) {
+    return this.admin.listReviews(query);
+  }
+
+  @Get('posts')
+  listRecentPosts(@Query() query: Record<string, unknown>) {
+    return this.admin.listRecentPosts(query);
+  }
+
   @Get('support-conversations')
   listSupportConversations(@Query() query: Record<string, unknown>) {
     return this.admin.listSupportConversations(query);

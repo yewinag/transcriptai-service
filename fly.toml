@@ -6,7 +6,7 @@ primary_region = "sin"
 
 [env]
   PORT = "3001"
-  CORS_ORIGINS = "<your frontend URL, e.g. https://your-frontend.example>"
+  CORS_ORIGINS = "https://transcriptai.dev,https://admin.transcriptai.dev"
   DB_HOST = "transcriptai-db.internal"
   DB_PORT = "3306"
   DB_USER = "transcriptai_app"
