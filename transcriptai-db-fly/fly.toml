@@ -1,0 +1,18 @@
+# Fly.io config for the TranscriptAI MySQL 8 database host.
+# No [http_service] or [[services]] block: the database has no public address and
+# is reachable only over the Fly private network (transcriptai-db.internal:3306)
+# or through `fly proxy` from a developer machine.
+
+app = "transcriptai-db"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[mounts]
+  source = "mysql_data"
+  destination = "/var/lib/mysql"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
