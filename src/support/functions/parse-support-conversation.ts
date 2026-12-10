@@ -12,10 +12,16 @@ export interface SupportMessageInput {
   sources: unknown[] | null;
 }
 
+export type SupportSatisfactionInput = 'satisfied' | 'dissatisfied';
+
 export interface SupportConversationInput {
   /** The agent's id for this chat. Used to recognise a repeated save of the same chat. */
   agentConversationId: string | null;
   messages: SupportMessageInput[];
+  /** True when the chat is finished (new chat, or leaving the website). False for an interim save. */
+  ended: boolean;
+  /** The customer's thumbs vote, if they gave one. Null leaves any stored vote as it is. */
+  satisfaction: SupportSatisfactionInput | null;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -41,10 +47,29 @@ function parseMessage(value: unknown, index: number): SupportMessageInput {
   };
 }
 
-/** Checks a finished chat sent from the website. Throws BadRequestException with the first problem. */
+function parseEnded(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== 'boolean') throw new BadRequestException('ended must be true or false.');
+  return value;
+}
+
+function parseSatisfaction(value: unknown): SupportSatisfactionInput | null {
+  if (value === undefined || value === null) return null;
+  if (value !== 'satisfied' && value !== 'dissatisfied') {
+    throw new BadRequestException('satisfaction must be satisfied or dissatisfied.');
+  }
+  return value;
+}
+
+/**
+ * Checks a chat sent from the website. Throws BadRequestException with the first problem.
+ * `ended` defaults to true, the meaning of a save before interim saves existed.
+ */
 export function parseSupportConversation(body: unknown): SupportConversationInput {
   if (!isObject(body)) throw new BadRequestException('Conversation is required.');
   const { agentConversationId, messages } = body;
+  const ended = parseEnded(body.ended);
+  const satisfaction = parseSatisfaction(body.satisfaction);
 
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new BadRequestException('A conversation needs at least one message.');
@@ -65,8 +90,14 @@ export function parseSupportConversation(body: unknown): SupportConversationInpu
     cleanAgentId = agentConversationId;
   }
 
+  if (satisfaction && !cleanAgentId) {
+    throw new BadRequestException('A rating needs the agent conversation id.');
+  }
+
   return {
     agentConversationId: cleanAgentId,
     messages: messages.map((m, i) => parseMessage(m, i)),
+    ended,
+    satisfaction,
   };
 }

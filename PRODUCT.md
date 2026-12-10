@@ -106,6 +106,7 @@ The initial release will focus on YouTube video understanding.
 - Clean Transcript
 - Structured Notes
 - User feedback about the website: a 1 to 5 star rating, a title and a description, from the contact page and the result page. Every submission is kept and linked to the signed-in user or the guest session. Feedback is not shown publicly.
+- Customer-service chat with the TranscriptAI assistant, on every page. After the assistant's first reply, the customer can rate the chat with a thumbs up or down (once asked, the vote can be changed). Each chat is kept with its rating, linked to the signed-in user or the guest session.
 
 Advanced capabilities such as quizzes, flashcards, interactive video Q&A, and multi-platform video support are potential future extensions.
 

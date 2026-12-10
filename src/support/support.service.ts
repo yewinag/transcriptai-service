@@ -16,9 +16,11 @@ export class SupportService {
   ) {}
 
   /**
-   * Saves a finished chat for its owner. The website sends it when the customer starts
-   * a new chat or leaves. Sending the same chat again returns the saved one, so a
-   * repeat (for example after a retry) does not create a duplicate.
+   * Saves a chat for its owner. The website sends it on every interim save (after an agent
+   * reply, a vote, or hiding the chat) and on the finished save (new chat, or leaving). The
+   * first save of a chat creates it; later saves with the same agent conversation id update
+   * it, so a chat is never stored twice. A save from a chat the agent never answered is
+   * always new, because there is no id to match it by.
    */
   async save(body: unknown, userId?: string, guestToken?: string, now = new Date()): Promise<SavedSupportConversation> {
     const input = parseSupportConversation(body);
@@ -26,9 +28,12 @@ export class SupportService {
 
     if (input.agentConversationId) {
       const existing = await this.repo.findByAgentConversation(owner, input.agentConversationId);
-      if (existing) return { conversationId: existing.id };
+      if (existing) {
+        await this.repo.updateConversation(existing.id, input, now);
+        return { conversationId: existing.id };
+      }
     }
-    const conversationId = await this.repo.saveConversation(owner, input.agentConversationId, input.messages, now);
+    const conversationId = await this.repo.saveConversation(owner, input, now);
     return { conversationId };
   }
 }

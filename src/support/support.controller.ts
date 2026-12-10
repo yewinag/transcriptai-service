@@ -9,7 +9,7 @@ import { SavedSupportConversation, SupportService } from './support.service.js';
 export class SupportController {
   constructor(private readonly supportService: SupportService) {}
 
-  // The website calls the agent itself and sends the finished chat here.
+  // The website calls the agent itself and sends the chat here: on each interim save, and when it is finished.
   @Post('conversations')
   @HttpCode(200)
   @UseGuards(OptionalJwtGuard)
@@ -19,6 +19,8 @@ export class SupportController {
       required: ['messages'],
       properties: {
         agentConversationId: { type: 'string', nullable: true },
+        ended: { type: 'boolean', description: 'true for a finished chat (new chat, or leaving the website)' },
+        satisfaction: { type: 'string', enum: ['satisfied', 'dissatisfied'], nullable: true },
         messages: {
           type: 'array',
           items: {

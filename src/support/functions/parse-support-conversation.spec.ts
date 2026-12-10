@@ -18,7 +18,20 @@ describe('parseSupportConversation', () => {
         { role: 'customer', content: 'How do I translate?', sources: null },
         { role: 'agent', content: 'Open a transcript and choose Burmese.', sources: [{ title: 'FAQ' }] },
       ],
+      ended: true,
+      satisfaction: null,
     });
+  });
+
+  it('treats a save without ended as a finished chat, and keeps an interim save open', () => {
+    expect(parseSupportConversation({ messages: [customer] }).ended).toBe(true);
+    expect(parseSupportConversation({ messages: [customer], ended: false }).ended).toBe(false);
+  });
+
+  it('keeps a thumbs vote, satisfied or dissatisfied', () => {
+    const body = { agentConversationId: 'agent-1', messages: [customer, agent], ended: false };
+    expect(parseSupportConversation({ ...body, satisfaction: 'satisfied' }).satisfaction).toBe('satisfied');
+    expect(parseSupportConversation({ ...body, satisfaction: 'dissatisfied' }).satisfaction).toBe('dissatisfied');
   });
 
   it('accepts a chat with no agent id, such as one where the agent never answered', () => {
@@ -38,6 +51,9 @@ describe('parseSupportConversation', () => {
     ['too many messages', { messages: Array.from({ length: MAX_MESSAGES + 1 }, () => customer) }],
     ['empty agent id', { agentConversationId: '  ', messages: [customer] }],
     ['numeric agent id', { agentConversationId: 5, messages: [customer] }],
+    ['ended not a boolean', { messages: [customer], ended: 'yes' }],
+    ['unknown vote', { agentConversationId: 'agent-1', messages: [customer], satisfaction: 'meh' }],
+    ['vote without an agent id', { messages: [customer], satisfaction: 'satisfied' }],
   ])('rejects %s', (_label, body) => {
     expect(() => parseSupportConversation(body)).toThrow(BadRequestException);
   });

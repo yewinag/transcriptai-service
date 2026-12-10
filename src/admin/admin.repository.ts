@@ -63,6 +63,8 @@ export interface SupportConversationSummary {
   id: string;
   customer: string;
   status: 'open' | 'ended';
+  /** The customer's thumbs vote, or null when they have not voted. */
+  satisfaction: 'satisfied' | 'dissatisfied' | null;
   messageCount: number;
   firstMessage: string | null;
   createdAt: Date;
@@ -263,6 +265,7 @@ export class AdminRepository {
       `SELECT c.id,
               COALESCE(u.email, CONCAT('Guest #', c.guest_session_id)) AS customer,
               CASE WHEN c.ended_at IS NULL THEN 'open' ELSE 'ended' END AS status,
+              c.satisfaction,
               (SELECT COUNT(*) FROM support_messages m WHERE m.conversation_id = c.id) AS messageCount,
               (SELECT LEFT(m.content, 120) FROM support_messages m
                  WHERE m.conversation_id = c.id AND m.role = 'customer' ORDER BY m.id LIMIT 1) AS firstMessage,
@@ -280,6 +283,7 @@ export class AdminRepository {
         id: String(row.id),
         customer: String(row.customer),
         status: row.status as 'open' | 'ended',
+        satisfaction: (row.satisfaction as SupportConversationSummary['satisfaction']) ?? null,
         messageCount: Number(row.messageCount),
         firstMessage: (row.firstMessage as string | null) ?? null,
         createdAt: row.createdAt as Date,
@@ -295,6 +299,7 @@ export class AdminRepository {
       `SELECT c.id,
               COALESCE(u.email, CONCAT('Guest #', c.guest_session_id)) AS customer,
               CASE WHEN c.ended_at IS NULL THEN 'open' ELSE 'ended' END AS status,
+              c.satisfaction,
               (SELECT COUNT(*) FROM support_messages m WHERE m.conversation_id = c.id) AS messageCount,
               (SELECT LEFT(m.content, 120) FROM support_messages m
                  WHERE m.conversation_id = c.id AND m.role = 'customer' ORDER BY m.id LIMIT 1) AS firstMessage,
@@ -318,6 +323,7 @@ export class AdminRepository {
       id: String(row.id),
       customer: String(row.customer),
       status: row.status as 'open' | 'ended',
+      satisfaction: (row.satisfaction as SupportConversationSummary['satisfaction']) ?? null,
       messageCount: Number(row.messageCount),
       firstMessage: (row.firstMessage as string | null) ?? null,
       createdAt: row.createdAt as Date,

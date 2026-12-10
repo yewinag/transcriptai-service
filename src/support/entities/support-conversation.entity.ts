@@ -1,7 +1,7 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { PRIMARY_ID, READ_ONLY, datetime, ubigint, varchar } from '../../database/columns.js';
 
-// One customer-service chat (migration 0015). A chat is open until it is ended (the customer starts a new chat,
+// One customer-service chat (migrations 0015 and 0016). A chat is open until it is ended (the customer starts a new chat,
 // or closes the website). A customer may have many conversations; the website shows only the current one.
 @Entity('support_conversations')
 export class SupportConversation {
@@ -27,4 +27,13 @@ export class SupportConversation {
 
   @Column(datetime('ended_at', { nullable: true }))
   endedAt!: Date | null;
+
+  // The customer's thumbs vote: 'satisfied' or 'dissatisfied', or null. rated_at is set with it.
+  @Column(varchar('satisfaction', 20, { nullable: true }))
+  satisfaction!: SupportSatisfaction | null;
+
+  @Column(datetime('rated_at', { nullable: true }))
+  ratedAt!: Date | null;
 }
+
+export type SupportSatisfaction = 'satisfied' | 'dissatisfied';

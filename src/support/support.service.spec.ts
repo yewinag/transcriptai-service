@@ -14,7 +14,7 @@ const body = {
 };
 
 describe('SupportService.save', () => {
-  const repo = { findByAgentConversation: vi.fn(), saveConversation: vi.fn() };
+  const repo = { findByAgentConversation: vi.fn(), saveConversation: vi.fn(), updateConversation: vi.fn() };
   const guests = { touch: vi.fn() };
   let service: SupportService;
 
@@ -36,8 +36,7 @@ describe('SupportService.save', () => {
     expect(result).toEqual({ conversationId: '100' });
     expect(repo.saveConversation).toHaveBeenCalledWith(
       { userId: '5', guestSessionId: null },
-      'agent-1',
-      expect.any(Array),
+      expect.objectContaining({ agentConversationId: 'agent-1', ended: true }),
       NOW,
     );
   });
@@ -46,14 +45,39 @@ describe('SupportService.save', () => {
     repo.findByAgentConversation.mockResolvedValue(null);
     await service.save(body, undefined, GUEST, NOW);
     expect(guests.touch).toHaveBeenCalledWith(GUEST);
-    expect(repo.saveConversation).toHaveBeenCalledWith({ userId: null, guestSessionId: '9' }, 'agent-1', expect.any(Array), NOW);
+    expect(repo.saveConversation).toHaveBeenCalledWith(
+      { userId: null, guestSessionId: '9' },
+      expect.objectContaining({ agentConversationId: 'agent-1' }),
+      NOW,
+    );
   });
 
-  it('returns the saved chat instead of saving it twice', async () => {
+  it('updates the saved chat instead of saving it twice', async () => {
     repo.findByAgentConversation.mockResolvedValue({ id: '77' });
-    const result = await service.save(body, '5', undefined, NOW);
+    const result = await service.save({ ...body, ended: false }, '5', undefined, NOW);
     expect(result).toEqual({ conversationId: '77' });
     expect(repo.saveConversation).not.toHaveBeenCalled();
+    expect(repo.updateConversation).toHaveBeenCalledWith(
+      '77',
+      expect.objectContaining({ agentConversationId: 'agent-1', ended: false }),
+      NOW,
+    );
+  });
+
+  it('saves a chat the agent never answered as new each time, since it has no id to match', async () => {
+    await service.save({ messages: [{ role: 'customer', content: 'Hi' }] }, '5', undefined, NOW);
+    expect(repo.findByAgentConversation).not.toHaveBeenCalled();
+    expect(repo.saveConversation).toHaveBeenCalledOnce();
+  });
+
+  it('passes a thumbs vote through to the update', async () => {
+    repo.findByAgentConversation.mockResolvedValue({ id: '77' });
+    await service.save({ ...body, ended: false, satisfaction: 'dissatisfied' }, '5', undefined, NOW);
+    expect(repo.updateConversation).toHaveBeenCalledWith(
+      '77',
+      expect.objectContaining({ satisfaction: 'dissatisfied' }),
+      NOW,
+    );
   });
 
   it('checks the owner for the repeat lookup, so one user cannot see another user\'s chat', async () => {
