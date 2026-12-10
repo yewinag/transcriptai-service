@@ -12,3 +12,8 @@ test
 .vscode
 .idea
 *.md
+.env
+.env.*
+!.env.example
+*cookies*.txt
+transcriptai-db-fly/

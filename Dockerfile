@@ -24,10 +24,12 @@ WORKDIR /app
 # Install dumb-init and required system packages
 # ffmpeg: needed by youtube-dl-exec
 # ca-certificates: for HTTPS
+# python3: the bundled yt-dlp is a Python script (#!/usr/bin/env python3)
 RUN apk add --no-cache \
     dumb-init \
     ffmpeg \
-    ca-certificates
+    ca-certificates \
+    python3
 
 # Copy package files
 COPY package*.json ./

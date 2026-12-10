@@ -52,6 +52,10 @@ export function databaseOptions(get: ReadEnv): TypeOrmModuleOptions {
     username: required(get, 'DB_USER'),
     password: required(get, 'DB_PASSWORD'),
     database: required(get, 'DB_NAME'),
+    // Encrypts the connection (needed for MySQL 8's caching_sha2_password when
+    // the server is not on localhost). The server certificate is self-signed,
+    // so it is not verified. Set DB_SSL=true only where the server supports TLS.
+    ssl: get('DB_SSL') === 'true' ? { rejectUnauthorized: false } : undefined,
     charset: 'utf8mb4_unicode_ci',
     timezone: 'Z',
     entities: ENTITIES,
