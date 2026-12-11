@@ -1,4 +1,9 @@
-import { BadGatewayException, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { OriginalLanguageConflictError } from '../transcript.repository.js';
 import { getOriginalTranscript } from './original-transcript.js';
 
 const stored = {
@@ -62,11 +67,47 @@ describe('getOriginalTranscript', () => {
     );
   });
 
+  it('stores a Thai video in Thai, not English', async () => {
+    youtube.getInfo.mockResolvedValue({
+      language: 'th',
+      automatic_captions: {
+        'th-orig': [
+          { ext: 'json3', url: 'https://www.youtube.com/api/timedtext' },
+        ],
+      },
+    });
+    transcripts.findOriginal
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...stored, language: 'th', languageCode: 'th' });
+
+    await get();
+
+    expect(transcripts.save).toHaveBeenCalledWith(
+      'jNQXAC9IVRw',
+      expect.objectContaining({
+        track: expect.objectContaining({
+          language: 'th',
+          trackKey: 'th-orig',
+          source: 'asr',
+        }),
+      }),
+    );
+  });
+
   it('reports a video without captions', async () => {
     youtube.getInfo.mockResolvedValue({ language: 'en' });
 
     await expect(get()).rejects.toThrow(NotFoundException);
     expect(transcripts.save).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 when the video already has an original in another language', async () => {
+    transcripts.findOriginal.mockResolvedValue(null);
+    transcripts.save.mockRejectedValue(
+      new OriginalLanguageConflictError('my', 'en'),
+    );
+
+    await expect(get()).rejects.toThrow(ConflictException);
   });
 
   it('saves nothing when the caption file is bad', async () => {

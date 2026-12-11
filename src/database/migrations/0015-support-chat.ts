@@ -30,7 +30,10 @@ const UP = [
   'CREATE INDEX ix_sm_conversation_id ON support_messages (conversation_id, id)',
 ];
 
-const DOWN = ['DROP TABLE support_messages', 'DROP TABLE support_conversations'];
+const DOWN = [
+  'DROP TABLE support_messages',
+  'DROP TABLE support_conversations',
+];
 
 export class SupportChat1765000000015 implements MigrationInterface {
   name = 'SupportChat1765000000015';

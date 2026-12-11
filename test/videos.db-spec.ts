@@ -21,8 +21,8 @@ describe('VideosRepository (live MySQL)', () => {
     durationSeconds: 19,
     thumbnailUrl: null,
     liveStatus: 'not_live',
-    hasEnglishCaptions: true,
-    englishCaptions: { manual: ['en'], automatic: [] },
+    hasCaptions: true,
+    captions: { manual: ['en'], automatic: [] },
   };
   let moduleRef: TestingModule;
   let dataSource: DataSource;

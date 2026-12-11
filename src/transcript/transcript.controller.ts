@@ -1,9 +1,19 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UserId } from '../auth/jwt-auth.guard.js';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard.js';
 import { HistoryService } from '../history/history.service.js';
 import type { Transcript } from './functions/original-transcript.js';
+import { parseReviewRequest } from './functions/parse-review.js';
+import type { ReviewResult } from './functions/review-transcript.js';
 import { TranscriptService } from './transcript.service.js';
 
 @ApiTags('transcript')
@@ -45,5 +55,23 @@ export class TranscriptController {
       );
     }
     return transcript;
+  }
+
+  // "correct: false" fetches the captions from YouTube again.
+  @Post('review')
+  @HttpCode(200)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['url', 'correct'],
+      properties: {
+        url: { type: 'string', description: 'YouTube URL or video ID' },
+        correct: { type: 'boolean', description: 'Is the transcript correct?' },
+      },
+    },
+  })
+  review(@Body() body: unknown): Promise<ReviewResult> {
+    const { url, correct } = parseReviewRequest(body);
+    return this.transcriptService.reviewTranscript(url, correct);
   }
 }

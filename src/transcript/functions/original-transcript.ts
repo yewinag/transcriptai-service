@@ -1,14 +1,20 @@
 // Original-language transcript.
-import { BadGatewayException, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ConflictException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { watchUrl } from '../../videos/video-check.js';
 import { isUnfinished, toVideoDetails } from '../../videos/video-details.js';
 import type { VideosRepository } from '../../videos/videos.repository.js';
 import type { YouTubeClient } from '../../videos/youtube.client.js';
-import { chooseEnglishTrack } from '../caption-track.js';
+import { chooseOriginalTrack } from '../caption-track.js';
 import { CaptionError, type ParsedCaptions, parseJson3 } from '../json3.js';
-import type {
-  StoredTranscript,
-  TranscriptRepository,
+import {
+  OriginalLanguageConflictError,
+  type StoredTranscript,
+  type TranscriptRepository,
 } from '../transcript.repository.js';
 
 export type Transcript = StoredTranscript & {
@@ -25,7 +31,7 @@ export interface OriginalTranscriptDeps {
 const logger = new Logger('OriginalTranscript');
 
 // Blank segments are stored for fidelity but are of no use to a reader.
-const present = (
+export const present = (
   stored: StoredTranscript,
   source: Transcript['source'],
 ): Transcript => ({
@@ -35,7 +41,7 @@ const present = (
   segments: stored.segments.filter((segment) => segment.text.trim()),
 });
 
-function parse(videoId: string, raw: Buffer): ParsedCaptions {
+export function parse(videoId: string, raw: Buffer): ParsedCaptions {
   try {
     return parseJson3(raw);
   } catch (error) {
@@ -62,15 +68,22 @@ export async function getOriginalTranscript(
   }
   await videos.save(details);
 
-  const track = chooseEnglishTrack(info);
+  const track = chooseOriginalTrack(info);
   if (!track) {
     throw new NotFoundException(
-      'No English captions are available for this video.',
+      "No captions in the video's spoken language are available.",
     );
   }
   const raw = await youtube.download(track.url);
   const parsed = parse(videoId, raw);
-  await transcripts.save(videoId, { track, parsed, raw });
+  try {
+    await transcripts.save(videoId, { track, parsed, raw });
+  } catch (error) {
+    if (error instanceof OriginalLanguageConflictError) {
+      throw new ConflictException(error.message);
+    }
+    throw error;
+  }
 
   const saved = await transcripts.findOriginal(videoId);
   if (!saved) throw new Error(`Transcript of ${videoId} was not saved.`);

@@ -49,11 +49,29 @@ describe('TranscriptService', () => {
     });
   });
 
-  it('rejects an unknown language', async () => {
-    await expect(build().getTranslation('jNQXAC9IVRw', 'zz')).rejects.toThrow(
-      BadRequestException,
-    );
-  });
+  it.each(['en', 'my', 'th', 'de', 'vi', 'ja'])(
+    'translates into %s',
+    async (language) => {
+      const translator = vi.fn().mockResolvedValue(['translated']);
+      const service = build(translator);
+
+      const result = await service.getTranslation('jNQXAC9IVRw', language);
+
+      expect(result.language).toBe(language);
+    },
+  );
+
+  it.each(['zz', 'fr', 'ko'])(
+    'rejects %s, which is not a translation target',
+    async (language) => {
+      const translator = vi.fn();
+
+      await expect(
+        build(translator).getTranslation('jNQXAC9IVRw', language),
+      ).rejects.toThrow(BadRequestException);
+      expect(translator).not.toHaveBeenCalled();
+    },
+  );
 
   it('reports a failing translation service', async () => {
     const service = build(vi.fn().mockRejectedValue(new Error('blocked')));

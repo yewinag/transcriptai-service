@@ -1,4 +1,5 @@
-export interface EnglishCaptions {
+// Language codes as YouTube reports them, of every language with usable captions.
+export interface CaptionTracks {
   manual: string[];
   automatic: string[];
 }
@@ -12,8 +13,8 @@ export interface VideoDetails {
   thumbnailUrl: string | null;
   liveStatus: string | null;
   // null: the video is stored but its captions were never checked.
-  hasEnglishCaptions: boolean | null;
-  englishCaptions: EnglishCaptions;
+  hasCaptions: boolean | null;
+  captions: CaptionTracks;
 }
 
 export type VideoCheck = VideoDetails & { source: 'database' | 'youtube' };

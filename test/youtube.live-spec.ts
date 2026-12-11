@@ -19,7 +19,7 @@ describe('Video check (live YouTube)', () => {
     ).checkVideo('https://www.youtube.com/watch?v=jNQXAC9IVRw');
 
     expect(result.title).toBe('Me at the zoo');
-    expect(result.hasEnglishCaptions).toBe(true);
+    expect(result.hasCaptions).toBe(true);
   }, 60_000);
 
   it('reports a video that does not exist', async () => {

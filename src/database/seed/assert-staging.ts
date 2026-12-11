@@ -11,7 +11,7 @@ export interface SeedEnv {
 }
 
 // Sample rows may go to the staging database only. Staging is reached through the
-// Cloud SQL Auth Proxy on STAGING_PROXY_PORT; production uses a different port,
+// a database proxy (for example `fly proxy`) on STAGING_PROXY_PORT; production uses a different port,
 // so a production connection cannot pass this check unless someone points the
 // staging port at production. Every condition must hold.
 export function assertStagingDatabase(env: SeedEnv): void {

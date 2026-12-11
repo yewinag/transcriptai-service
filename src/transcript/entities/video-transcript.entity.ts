@@ -23,6 +23,8 @@ import { TranscriptWarning } from './transcript-warning.entity.js';
 
 export type TranscriptRole = 'original' | 'translation';
 export type TranscriptStatus = 'completed' | 'failed' | 'withdrawn';
+// The user's answer to "is this transcript correct?"
+export type ReviewStatus = 'correct' | 'incorrect';
 export type TranscriptSource =
   'manual' | 'asr' | 'stt' | 'human_translation' | 'machine_translation';
 
@@ -106,6 +108,13 @@ export class VideoTranscript {
 
   @Column(char('content_hash', 64))
   contentHash!: string;
+
+  // Set together: both NULL until the user answers.
+  @Column(varchar('review_status', 10, { nullable: true }))
+  reviewStatus!: ReviewStatus | null;
+
+  @Column(datetime('reviewed_at', { precision: 3, nullable: true }))
+  reviewedAt!: Date | null;
 
   @Column(datetime('created_at', READ_ONLY))
   createdAt!: Date;

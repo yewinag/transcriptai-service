@@ -1,56 +1,111 @@
-import { chooseEnglishTrack } from './caption-track.js';
+import { chooseOriginalTrack, spokenLanguage } from './caption-track.js';
 
 const json3 = (query = '') => [
   { ext: 'json3', url: `https://www.youtube.com/api/timedtext?x=1${query}` },
 ];
 
-describe('chooseEnglishTrack', () => {
-  it('prefers the uploaded English captions', () => {
-    const track = chooseEnglishTrack({
+describe('chooseOriginalTrack', () => {
+  it('prefers the uploaded captions in the spoken language', () => {
+    const track = chooseOriginalTrack({
       language: 'ko',
       subtitles: { en: json3(), ko: json3() },
-      automatic_captions: { 'en-orig': json3() },
-    });
-
-    expect(track).toMatchObject({ language: 'en', source: 'manual', trackKey: 'en' });
-  });
-
-  it('uses automatic English captions of an English-spoken video', () => {
-    const track = chooseEnglishTrack({
-      language: 'en',
-      subtitles: {},
-      automatic_captions: { 'en-orig': json3(), 'ja-orig': json3() },
+      automatic_captions: { 'ko-orig': json3() },
     });
 
     expect(track).toMatchObject({
-      language: 'en',
-      languageCode: 'en',
-      trackKey: 'en-orig',
+      language: 'ko',
+      trackKey: 'ko',
+      source: 'manual',
+    });
+  });
+
+  it('uses automatic captions in the spoken language of a Thai video', () => {
+    const track = chooseOriginalTrack({
+      language: 'th',
+      subtitles: {},
+      automatic_captions: { 'th-orig': json3(), en: json3('&tlang=en') },
+    });
+
+    expect(track).toMatchObject({
+      language: 'th',
+      languageCode: 'th',
+      trackKey: 'th-orig',
       source: 'asr',
     });
   });
 
-  it('never returns a non-English track, even for a non-English video', () => {
-    const track = chooseEnglishTrack({
+  it('ignores uploaded captions in other languages', () => {
+    const track = chooseOriginalTrack({
       language: 'ar',
-      subtitles: {},
+      subtitles: { en: json3() },
       automatic_captions: { 'ar-orig': json3() },
     });
 
-    expect(track).toBeNull();
+    expect(track).toMatchObject({
+      language: 'ar',
+      trackKey: 'ar-orig',
+      source: 'asr',
+    });
+  });
+
+  it('keeps the regional code as languageCode', () => {
+    const track = chooseOriginalTrack({
+      language: 'pt-BR',
+      automatic_captions: { 'pt-BR': json3() },
+    });
+
+    expect(track).toMatchObject({
+      language: 'pt',
+      languageCode: 'pt-BR',
+      trackKey: 'pt-BR',
+    });
+  });
+
+  it('falls back to English when the video reports no language', () => {
+    const track = chooseOriginalTrack({ subtitles: { en: json3() } });
+
+    expect(track).toMatchObject({
+      language: 'en',
+      trackKey: 'en',
+      source: 'manual',
+    });
   });
 
   it.each([
-    ['only a non-English caption exists', { language: 'de', subtitles: { de: json3() } }],
     [
-      'the English track is machine translated',
-      { language: 'ar', automatic_captions: { en: json3('&tlang=en') } },
+      'only other-language captions exist',
+      { language: 'de', subtitles: { fr: json3() } },
     ],
     [
-      'the English track is a translation of Arabic speech',
-      { language: 'ar', subtitles: {}, automatic_captions: { en: json3('&tlang=en') } },
+      'the spoken-language track is machine translated',
+      { language: 'ar', automatic_captions: { 'ar-orig': json3('&tlang=en') } },
+    ],
+    [
+      'the video is Arabic and only an English translation exists',
+      {
+        language: 'ar',
+        subtitles: {},
+        automatic_captions: { en: json3('&tlang=en') },
+      },
     ],
   ])('returns null when %s', (_name, info) => {
-    expect(chooseEnglishTrack(info)).toBeNull();
+    expect(chooseOriginalTrack(info)).toBeNull();
+  });
+});
+
+describe('spokenLanguage', () => {
+  it('reads the language from the "-orig" track when none is reported', () => {
+    expect(spokenLanguage({ automatic_captions: { 'ja-orig': json3() } })).toBe(
+      'ja',
+    );
+  });
+
+  it('prefers the reported language', () => {
+    expect(
+      spokenLanguage({
+        language: 'my',
+        automatic_captions: { 'en-orig': json3() },
+      }),
+    ).toBe('my');
   });
 });

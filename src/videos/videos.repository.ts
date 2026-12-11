@@ -5,13 +5,14 @@ import { TranscriptExtraction } from '../transcript/entities/transcript-extracti
 import { VideoTranscript } from '../transcript/entities/video-transcript.entity.js';
 import { Video } from './entities/video.entity.js';
 import {
-  type EnglishCaptions,
+  type CaptionTracks,
   type VideoDetails,
   watchUrl,
 } from './video-check.js';
 
 // Marks the extraction rows written here, so their JSON shape is known.
-export const CHECK_VERSION = 'nodejs-check-1';
+// Version 1 held English tracks only, so its rows are not read as a full check.
+export const CHECK_VERSION = 'nodejs-check-2';
 
 const isDuplicate = (error: unknown) =>
   error instanceof QueryFailedError &&
@@ -30,7 +31,7 @@ export class VideosRepository {
       .findOneBy({ youtubeVideoId });
     if (!video) return null;
 
-    const captions = await this.findEnglishCaptions(video.id);
+    const captions = await this.findCaptions(video.id);
     return {
       videoId: video.youtubeVideoId,
       url: watchUrl(video.youtubeVideoId),
@@ -39,10 +40,10 @@ export class VideosRepository {
       durationSeconds: video.durationSeconds,
       thumbnailUrl: video.thumbnailUrl,
       liveStatus: video.liveStatus,
-      hasEnglishCaptions: captions
+      hasCaptions: captions
         ? captions.manual.length + captions.automatic.length > 0
         : null,
-      englishCaptions: captions ?? { manual: [], automatic: [] },
+      captions: captions ?? { manual: [], automatic: [] },
     };
   }
 
@@ -66,7 +67,7 @@ export class VideosRepository {
         await manager.save(TranscriptExtraction, {
           videoId: String(identifiers[0].id),
           status: 'completed',
-          availableTracks: details.englishCaptions,
+          availableTracks: details.captions,
           extractorVersion: CHECK_VERSION,
           startedAt: now,
           finishedAt: now,
@@ -77,26 +78,19 @@ export class VideosRepository {
     }
   }
 
-  // From the saved check, or else from transcripts already stored.
-  private async findEnglishCaptions(
-    videoId: string,
-  ): Promise<EnglishCaptions | null> {
+  // From the saved check, or else from original transcripts already stored.
+  private async findCaptions(videoId: string): Promise<CaptionTracks | null> {
     const check = await this.dataSource
       .getRepository(TranscriptExtraction)
       .findOne({
         where: { videoId, extractorVersion: CHECK_VERSION },
         order: { id: 'DESC' },
       });
-    if (check) return check.availableTracks as EnglishCaptions;
+    if (check) return check.availableTracks as CaptionTracks;
 
     const transcripts = await this.dataSource
       .getRepository(VideoTranscript)
-      .findBy({
-        videoId,
-        language: 'en',
-        role: 'original',
-        status: 'completed',
-      });
+      .findBy({ videoId, role: 'original', status: 'completed' });
     if (transcripts.length === 0) return null;
 
     const codes = (source: string) => [

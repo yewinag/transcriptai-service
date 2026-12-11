@@ -2,40 +2,55 @@ import { originalJson3 } from '../videos/video-details.js';
 import type { VideoInfo } from '../videos/yt-dlp.js';
 
 export interface CaptionTrack {
-  language: string; // always "en": English is the only transcript language stored
-  languageCode: string; // as YouTube reports it, e.g. "en-US"
-  trackKey: string; // yt-dlp key, e.g. "en-orig"
+  language: string; // primary language of the speech, e.g. "th" (one row per language is stored)
+  languageCode: string; // as YouTube reports it, e.g. "th-TH"
+  trackKey: string; // yt-dlp key, e.g. "th-orig"
   source: 'manual' | 'asr';
   url: string;
 }
 
-const ENGLISH = 'en';
+// Used only when a video reports no language at all: the previous behaviour.
+const FALLBACK_LANGUAGE = 'en';
 const primary = (code: string) => code.split('-')[0].toLowerCase();
 
-/** Machine translations carry a `tlang` parameter; they are not the video's own English. */
+/** Machine translations carry a `tlang` parameter; they are not the video's own speech. */
 const isTranslated = (url: string) => new URL(url).searchParams.has('tlang');
 
 /**
- * The video's English captions: the uploader's own first, otherwise automatic
- * ones made from English speech. Other languages and machine-translated
- * captions are ignored. Returns null when no English track qualifies.
+ * The language the video is spoken in: the language YouTube reports, otherwise
+ * the language of its "-orig" automatic track, which is made from the speech itself.
  */
-export function chooseEnglishTrack(info: VideoInfo): CaptionTrack | null {
+export function spokenLanguage(info: VideoInfo): string {
+  if (info.language) return primary(info.language);
+  const orig = Object.keys(info.automatic_captions ?? {}).find((key) =>
+    key.endsWith('-orig'),
+  );
+  return orig ? primary(orig) : FALLBACK_LANGUAGE;
+}
+
+/**
+ * The original transcript of a video: captions in the language it is spoken in.
+ * The uploader's own captions first, otherwise automatic ones. Captions in other
+ * languages and machine-translated captions are ignored. Returns null when no
+ * track in the spoken language qualifies.
+ */
+export function chooseOriginalTrack(info: VideoInfo): CaptionTrack | null {
+  const language = spokenLanguage(info);
   const find = (
     tracks: NonNullable<VideoInfo['subtitles']>,
     source: CaptionTrack['source'],
   ): CaptionTrack | null => {
-    // Preferred first: "en-orig" (the speech itself), then plain "en", then regional variants.
+    // Preferred first: "-orig" (the speech itself), then the plain code, then regional variants.
     const rank = (key: string) =>
-      key.endsWith('-orig') ? 0 : key === ENGLISH ? 1 : 2;
+      key.endsWith('-orig') ? 0 : key === language ? 1 : 2;
     const keys = Object.keys(tracks)
-      .filter((key) => primary(key) === ENGLISH)
+      .filter((key) => primary(key) === language)
       .sort((a, b) => rank(a) - rank(b));
     for (const key of keys) {
       const url = originalJson3(tracks[key])?.url;
       if (url && !isTranslated(url)) {
         return {
-          language: ENGLISH,
+          language,
           languageCode: key.replace(/-orig$/, ''),
           trackKey: key,
           source,
@@ -46,5 +61,8 @@ export function chooseEnglishTrack(info: VideoInfo): CaptionTrack | null {
     return null;
   };
 
-  return find(info.subtitles ?? {}, 'manual') ?? find(info.automatic_captions ?? {}, 'asr');
+  return (
+    find(info.subtitles ?? {}, 'manual') ??
+    find(info.automatic_captions ?? {}, 'asr')
+  );
 }

@@ -11,16 +11,16 @@ const isTranslated = (format: CaptionFormat) =>
 export const originalJson3 = (formats: CaptionFormat[] = []) =>
   formats.find((f) => f.ext === 'json3' && !isTranslated(f));
 
-function englishTracks(tracks: VideoInfo['subtitles'] = {}): string[] {
+// Every language with a usable caption file, whatever the language.
+function usableTracks(tracks: VideoInfo['subtitles'] = {}): string[] {
   return Object.entries(tracks)
-    .filter(([code]) => code === 'en' || code.startsWith('en-'))
     .filter(([, formats]) => originalJson3(formats))
     .map(([code]) => code);
 }
 
 export function toVideoDetails(videoId: string, info: VideoInfo): VideoDetails {
-  const manual = englishTracks(info.subtitles);
-  const automatic = englishTracks(info.automatic_captions);
+  const manual = usableTracks(info.subtitles);
+  const automatic = usableTracks(info.automatic_captions);
   return {
     videoId,
     url: watchUrl(videoId),
@@ -29,8 +29,8 @@ export function toVideoDetails(videoId: string, info: VideoInfo): VideoDetails {
     durationSeconds: info.duration ?? null,
     thumbnailUrl: info.thumbnail ?? null,
     liveStatus: info.live_status ?? null,
-    hasEnglishCaptions: manual.length > 0 || automatic.length > 0,
-    englishCaptions: { manual, automatic },
+    hasCaptions: manual.length > 0 || automatic.length > 0,
+    captions: { manual, automatic },
   };
 }
 

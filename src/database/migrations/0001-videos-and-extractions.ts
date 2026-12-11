@@ -44,10 +44,7 @@ const UP = [
   'CREATE INDEX ix_ext_video_started ON transcript_extractions (video_id, started_at)',
 ];
 
-const DOWN = [
-  'DROP TABLE transcript_extractions',
-  'DROP TABLE videos',
-];
+const DOWN = ['DROP TABLE transcript_extractions', 'DROP TABLE videos'];
 
 export class VideosAndExtractions1765000000001 implements MigrationInterface {
   name = 'VideosAndExtractions1765000000001';

@@ -1,8 +1,12 @@
-# TranscriptAI: Product Stage Record
+# TranscriptAI: Product Current Stage
 
-Written for: the team, as a snapshot of the product's current stage before features are adjusted.
+Written for: the team. A snapshot of what the product does today, what is in the MVP, and what is still open.
 
-Snapshot date: 2026-12-08. Based on the repository state on branch `feature/be-database` (latest commit `57752e1`). Items marked **Unclear** need confirmation from the team.
+**Version:** v1 (stable baseline)
+**Snapshot date:** 2026-12-11
+**Based on:** the repository code (branch `feature/be-database`, latest commit `57752e1`) and team decisions of 2026-12-11. Where the code is the source of truth, this document follows the code.
+
+Items marked **Open** still need a team decision.
 
 ---
 
@@ -11,8 +15,8 @@ Snapshot date: 2026-12-08. Based on the repository state on branch `feature/be-d
 - **Name:** TranscriptAI
 - **Tagline:** Watch Less. Understand More.
 - **Category:** AI video understanding platform
-- **Purpose:** Help users understand long YouTube videos quickly, through transcripts, translation, AI summaries, key insights, and structured notes.
-- **Core principle:** The goal is understanding, not just downloading transcripts. (Source: `PRODUCT.md` section 6)
+- **Purpose:** Help users understand long YouTube videos quickly through transcripts, translation, AI summaries, key insights, clean transcripts, and structured notes.
+- **Core principle:** The goal is understanding, not just downloading transcripts.
 
 ## 2. Target Users
 
@@ -21,145 +25,144 @@ Snapshot date: 2026-12-08. Based on the repository state on branch `feature/be-d
 - Professionals and researchers
 - Content creators
 
-(Source: `PRODUCT.md` section 4)
+## 3. MVP Scope (Approved 2026-12-11)
 
-## 3. Current Stage (Summary)
+The MVP is the feature set the current code provides. The team approves this list as is.
 
-TranscriptAI is a working prototype with a visible frontend and a partially built backend. It is not yet launched.
+| # | Feature | Who can use it |
+|---|---|---|
+| 1 | YouTube transcript extraction (any caption language; manual captions preferred; JSON3 only) | All |
+| 2 | Transcript workspace: speaker turns, timestamps, copy, language selection | All |
+| 3 | AI summary | All (limited by plan) |
+| 4 | Clean transcript (AI) | Free and Pro |
+| 5 | Key insights (AI) | Free and Pro |
+| 6 | Structured notes (AI) | Pro only |
+| 7 | Transcript translation to Burmese or English | All (not counted toward the AI limit) |
+| 8 | Library and video history | All (see section 6 for retention) |
+| 9 | Register, log in, profile, account | Registered users |
+| 10 | Support chat with the customer-service agent | Guests and registered users |
+| 11 | Plan management by admin (set Free or Pro, plan history) | Admins |
+| 12 | English and Burmese UI | All |
+
+**Not in MVP (later):** personal collections (Pro), search, self-service payment, concurrent requests (Premium), audio transcription (Whisper), non-YouTube platforms, a fallback for videos without captions.
+
+## 4. Current Stage (Summary)
+
+TranscriptAI is a working prototype. It is not yet launched.
 
 | Area | Stage | Notes |
 |---|---|---|
-| Frontend (`fe/`) | Functional UI, pages built | Homepage, transcript workspace, library, auth, profile, account, contact. Some content is static. |
-| Node.js API (`nodejs-service/`) | Functional endpoints | Auth, users, videos, transcript, AI, and history modules exist. |
-| Python backend (`service/`) | Foundation and prototypes | FastAPI app with a health route. Transcript and translation logic exists as flat prototype modules. |
-| Database (`db/`) | Designed, partly implemented | 10-table MySQL design. Alembic migrations exist in `service/`. |
-| AI features | Integrated | OpenAI generator is wired in; a Claude generator also exists. |
-| Deployment | Not in place | No production hosting is configured in the repo. |
-| Plans | Planned (Phase 1) | Every new account starts on **Free**. An admin website sets accounts to **Pro**. No payment yet. See `docs/subscription-plans.md`. |
-| Billing | None | No payment in Phase 1. Staging has no billing or usage limits per `CLAUDE.md`. |
+| Frontend (`fe/`) | Functional, pages built | Homepage, transcript workspace, library, auth, profile, account, contact. Some homepage content is static. |
+| Node.js service (`nodejs-service/`) | Functional | Transcript, translation, AI, history, users, auth, admin, support feedback. |
+| Admin website (`admin-transcriptai/`) | Built (plan management and analytics pages) | Uses mock data in development. |
+| Agent service (`agentive-py-service/`) | Separate; to be split out later | Powers the support chat. Not covered by this document. |
+| Database | Migrated (17 migrations) | MySQL 8. Schema is managed by the Node.js service. |
+| AI provider | OpenAI | Decided for now. The provider stays swappable; DeepSeek may be added later. |
+| Deployment | Not launched | Hosting: Fly.io (decided 2026-12-11). See the developer guide. |
+| Billing | None | No payment in Phase 1. |
 
-**Unclear:** Which backend serves the frontend in development. `CLAUDE.md` describes the FastAPI service as the planned backend, but `nodejs-service/` contains a NestJS API with overlapping endpoints. Memory notes say NestJS shares the Python database and Alembic owns the schema. Confirm the intended architecture before adding features.
+## 5. Service Responsibilities (Decided)
 
-## 4. Features
+| Service | Owns |
+|---|---|
+| **Node.js (NestJS, `nodejs-service/`)** | Transcript extraction, translation, AI summary, clean transcript, key insights, structured notes, plan and limit checks, users, auth, history, admin. |
+| **Agent service (FastAPI, `agentive-py-service/`)** | The customer-service agent for the support chat. Will become a separate service. |
 
-### 4.1 Available in the Frontend
+## 6. Plans and Limits (As Built in Code)
 
-| Feature | Where | Notes |
-|---|---|---|
-| YouTube URL input | Homepage (`UrlInput`) | Paste a URL and select **Get Transcript & Summary** |
-| Hero, feature highlights, how it works, use cases | Homepage | Mostly static content from `fe/src/data/` |
-| AI features section | Homepage (`AiFeaturesSection`) | Describes AI capabilities |
-| FAQ | Homepage (`FaqSection`) | Six entries, English and Burmese |
-| Transcript workspace | `/transcript/[videoId]` | Transcript panel, video actions, speaker turns, language selection |
-| AI studio | Transcript page (`AiStudioPanel`) | Generates AI output from the transcript |
-| Output language select | Transcript page | Choose output language |
-| Library | `/library` | Saved videos |
-| Registration and login | `/register`, `/login` | Auth form |
-| Profile and account | `/profile`, `/account` | Profile form and account menu |
-| Contact | `/contact` | Shows support email |
-| Support chat widget | All pages (`SupportChat`) | The website asks the customer-service agent and keeps the chat on the page. Closing the panel keeps the chat. "New chat" or leaving the website saves the chat to the API under the user or guest. A new visit starts a new chat. Needs `AGENT_API_URL` in the website's env. |
-| Language switch | Navbar | English and Burmese |
+This section follows the code. The approved plan document, `docs/subscription-plans.md`, still has the older values. Section 9 lists the differences.
 
-### 4.2 Available in the Backend (Node.js API)
+| | Guest | Free (registered) | Pro (registered) |
+|---|---|---|---|
+| How the plan is set | No account | Default for every new account | Set by an admin |
+| Payment | No | No | No |
+| Transcript, timestamps, copy | Yes | Yes | Yes |
+| AI summary | Yes | Yes | Yes |
+| Clean transcript | No | Yes | Yes |
+| Key insights | No | Yes | Yes |
+| Structured notes | No | No | Yes |
+| Translation to Burmese or English | Yes | Yes | Yes |
+| AI requests per 24 hours | 10 | 40 | 40 |
+| AI limit pool | Per browser guest session | Per account | Per account, shared across AI features |
+| Video history | 7 days of inactivity | Permanent | Permanent |
+| Plan period | Not applicable | No end date | 30 days from the admin's assignment, then Free. Renewed only by an admin. |
+| Concurrent requests | 1 | 1 | 1 |
 
-| Method and path | Module | Purpose |
-|---|---|---|
-| `POST /auth/register` | auth | Create account |
-| `POST /auth/login` | auth | Sign in |
-| `POST /auth/logout` | auth | Sign out |
-| `POST /auth/refresh` | auth | Refresh session |
-| `GET /users/me` | users | Current user |
-| `PATCH /users/me` | users | Update current user |
-| `GET /videos/history` | videos | Video history |
-| `GET /videos/transcript` | transcript | Get transcript (YouTube URL or ID) |
-| `GET /videos/transcript/translate` | transcript | Translate transcript |
-| `POST /ai` and related `GET /ai` routes | ai | Generate AI output and list results |
+**Counting rules (in code):**
+- The window is 24 hours, starting at the first counted AI request.
+- Cached results do not count. Saved results are returned without a new AI call.
+- Failed requests do not count.
+- A clean transcript counts as one request, even if it needs several AI calls internally.
+- Translation is not an AI feature and does not count.
 
-**Unclear:** The exact request and response shapes, and whether the `/videos/transcript` routes are the ones the frontend calls. Confirm against the controllers before writing customer-facing docs.
+**Messages users see (in code):**
+- Over the limit: "You have reached your AI limit for this 24-hour period. Please try again later."
+- Guest asks for a signed-in feature: "Sign in to use this AI feature."
+- Free asks for a Pro feature: "This AI feature is available on Pro."
 
-### 4.3 Available in the Python Backend (`service/`)
+**Pro period (in code):** An admin sets the plan to Pro. The Pro period ends 30 days later, and the account is treated as Free from then on. An admin must set Pro again to renew.
 
-- `GET /api/v1/health` (FastAPI, the only routed endpoint found)
-- Prototype modules at `service/`:
-  - `transcript_service.py`: video ID extraction, metadata, English transcript extraction, JSON3 parsing
-  - `translate.py`: earlier combined prototype
-  - `eng_to_bm.py`: English to Burmese translation
-  - `myanmar_text.py`: Burmese text handling
-  - `video_service.py`: video handling
-- Database layer: models, repositories, and Alembic migrations for transcripts, extractions, jobs, guests, selections, and lifecycle
+**Admin actions (in code):** An admin can set a user's plan to Free or Pro with an optional note, and can view the plan change history for a user.
 
-### 4.4 Designed but Not Yet Built or Not Confirmed
+## 7. Current Rules
 
-| Feature | Status | Source |
-|---|---|---|
-| Personal collections (registered users) | Designed | `db/db-design.md`, `PRODUCT.md` |
-| Permanent history for registered users | Designed, partly in `videos/history` | `db/db-design.md` |
-| Guest history with 7-day inactivity retention | Designed | `db/db-design.md` |
-| Transcript versions and reuse or refresh choice | Designed | `db/db-design.md`, `CLAUDE.md` |
-| Background processing jobs | Designed (`jobs` entities exist) | `db/db-design.md` |
-| Search | Planned | `CLAUDE.md` (`search_service.py`) |
-| Customer-service agent | Built; needs the agent server configured (`AGENT_API_URL` in `fe/.env`) | `SupportChat.tsx`, `fe/src/lib/agent-api.ts`, `nodejs-service/src/support/`, `db/db-design.md` §4.13 |
-| Guest, Free, and Pro plans with AI limits per 24-hour window (10 / 10 / 50) and 30-day Pro period | Approved, not yet in code (see daily limit code, default 20) | `docs/subscription-plans.md` |
-| Admin website to manage plans (Free or Pro) | Planned (Phase 1) | `docs/subscription-plans.md` section 4 |
-| Admin plan change log | Planned (Phase 1) | `docs/subscription-plans.md` section 3 |
-| Self-service payment for Pro | Later phase | `docs/subscription-plans.md` section 6 |
-| Premium plans with concurrent requests | Future | `CLAUDE.md` |
-
-## 5. Current Rules and Limits
-
-- **Platform:** YouTube only. Other video platforms are future work.
-- **Transcript language:** English only is stored. Videos without English captions return a clear error.
-- **Captions:** Manual English tracks are preferred over automatic ones. Only JSON3 caption format is supported.
+- **Platform:** YouTube only.
+- **Transcript language:** Any caption language is accepted. The original-language transcript is stored as the video provides it.
+- **Captions:** Manual captions are preferred over automatic ones in the original language. Machine-translated tracks are never stored as the original. Only JSON3 is supported.
+- **No captions:** The user gets a clear error. A fallback is planned.
 - **No audio transcription:** Whisper is not supported in the MVP.
-- **Concurrency:** One active processing request per user or guest in the MVP.
-- **Translation:** English to Burmese is a secondary feature.
+- **Concurrency:** One active processing request per user or guest.
+- **Translation:** The stored original can be translated to Burmese or English. Each translation is its own transcript row that points to the original.
 - **Retention:** Registered users keep history permanently. Guests keep history for 7 days of inactivity.
-- **Plans and limits:** Guest and Free accounts get 10 AI summaries per 24-hour window. Pro accounts (admin-assigned for 30 days, renewed only by an admin) get 50 AI requests per 24-hour window, shared across all AI features. Cached requests do not count. The same rules apply in staging. No payment. See `docs/subscription-plans.md`.
+- **Guest identity:** A guest is a browser session with a random token stored in a cookie. A new browser or a cleared cookie is a new guest.
 
-(Sources: `CLAUDE.md` section 4, `PRODUCT.md` section 7)
+## 8. AI Features
 
-## 6. AI Features
+- **AI outputs:** Summary, key insights, clean transcript, structured notes.
+- **Provider:** OpenAI for now (decided). DeepSeek may be added later. The provider stays behind one service interface.
+- **Model:** Set by `AI_MODEL` in the Node.js service's environment. The code default is `gpt-6-luna`.
+- **Cost:** OpenAI calls cost money and are counted. Live calls need approval before testing.
 
-- **MVP AI outputs:** Automatic summary, key insights, clean transcript, structured notes. (`PRODUCT.md` section 7)
-- **Provider:** OpenAI is the configured provider (`AI_MODEL` setting in `nodejs-service/src/ai/ai.module.ts`). A Claude generator also exists in the code. (Memory notes: provider should stay swappable.)
-- **Cost:** OpenAI calls are counted. Live calls need approval before testing.
-- **Unclear:** Which provider is the production default, and whether the Claude generator is still in use.
+## 9. Known Gaps and Differences from the Approved Plan Document
 
-## 7. Languages
+The code currently runs these values. `docs/subscription-plans.md` is kept unchanged for now. The team will decide after getting users whether the plan values change in code or in that document.
 
-- **UI:** English and Burmese (`fe/src/data/i18n.ts`, `homepage.my.ts`, `auth.my.ts`)
-- **Transcript:** English only in storage
-- **Translation output:** Burmese (secondary feature)
+| Topic | Approved plan document says | Code does |
+|---|---|---|
+| Free AI limit | 10 per 24 hours | 40 per 24 hours |
+| Pro AI limit | 50 per 24 hours | 40 per 24 hours |
+| Free features | Summary only | Summary, clean transcript, key insights |
+| Translation | Pro only | All users |
+| Global daily AI cap | Not in the plan document | `.env.example` mentions `AI_DAILY_LIMIT=20`, but no code reads it. Not implemented. |
+| Guest 7-day cleanup | Required | Session expiry is stored; cleanup job is not built |
+| Limit message | Mentions Pro | Generic message (section 6) |
 
-## 8. Known Gaps
+Other gaps:
+1. Burmese translation quality has not been reviewed.
+2. No deployment, monitoring, or production environment is configured yet.
+3. Test coverage status is not recorded.
+4. Support chat retention period is not decided.
+5. Collections and search are designed or planned, not built.
 
-1. Backend architecture is not settled (FastAPI vs. NestJS, or both).
-2. Frontend homepage content is partly static typed data, not from the backend.
-3. Support chat needs the agent server to be configured. Decided: guests and signed-in users can chat; chat messages do not count toward the AI limit; chats are kept indefinitely and deleted only with their owner; users cannot see past chats. Still open: the retention period.
-4. Collections, search, and transcript versioning are designed but not confirmed as implemented.
-5. Burmese translation quality is not reviewed.
-6. No deployment, monitoring, or production environment configuration in the repo.
-7. Test coverage status is not recorded here. Confirm with the team.
-8. `CLAUDE.md` section 9 (repository state) is out of date. It says there is no backend and no FastAPI app, but both exist now.
+Decided on 2026-12-11 for support chat: guests and signed-in users can chat; chat messages do not count toward the AI limit; chats are kept indefinitely and deleted only with their owner; users cannot see past chats.
 
-## 9. Open Decisions
+## 10. Open Decisions
 
-- Confirm the single backend that the frontend will call.
-- Decide the production AI provider and whether to keep the Claude generator.
-- Confirm the exact MVP feature list before adding new ones.
-- Decide whether collections and search are in the next release.
-- Decide what the pricing page says before launch.
-- Decide who can be an admin and how the first admin account is created.
-- Guest AI limits are counted per browser session (cookie), approved. Still to do: the guest session cleanup job (7 days without a visit) and the website UI for the 403 and 429 messages.
-- Decide when self-service payment is added, and which provider to use.
+1. After getting users, decide whether plan values change in code or in `docs/subscription-plans.md`. Until then, `subscription-plans.md` stays as it is. **Open**
+2. After getting users, confirm the Free and Pro limits (currently 40 each, so Pro's only difference is the features). **Open**
+3. Decide whether the `AI_DAILY_LIMIT` global cap is wanted. If yes, build it; if not, remove it from `.env.example`. **Open**
+4. Decide whether to keep the Claude generator in the code. **Open**
+5. Decide the support chat retention period. **Open**
+7. Decide who can be an admin and how the first admin is created. **Open**
+8. Decide what the pricing page says before launch. **Open**
+9. Decide when self-service payment is added, and which provider to use. **Open**
 
-## 10. Source Files Used
+## 11. Source Files
 
-- `PRODUCT.md`
-- `CLAUDE.md`
-- `README.md`
-- `db/db-design.md`, `db/DESIGN.md`
-- `fe/DESIGN.md`, `fe/src/components/`, `fe/src/app/`, `fe/src/data/`
-- `nodejs-service/src/` (controllers and modules)
-- `service/readme.md`, `service/app/`, `service/*.py`
-- Git history on `feature/be-database`
+- `nodejs-service/docs/product.md` (this file)
+- `nodejs-service/docs/subscription-plans.md` (approved plan document; differs from code, see section 9)
+- `nodejs-service/src/users/functions/plan-rules.ts` (limits and features)
+- `nodejs-service/src/ai/ai.service.ts` (limit checks, feature gates, counting)
+- `nodejs-service/src/admin/` (plan admin endpoints)
+- `fe/src/` (frontend pages and components)
+- `nodejs-service/docs/developer-guide.md` (setup, migrations, deployment)
