@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { parseName } from '../users/functions/display-name.js';
 import { randomNinjaName } from '../users/functions/ninja-name.js';
@@ -16,6 +17,8 @@ import {
   readRefreshToken,
   REFRESH_LIFETIME_MS,
 } from './functions/refresh-token.js';
+import { parseGoogleToken } from './functions/parse-google-token.js';
+import { verifyGoogleToken } from './functions/google-auth.js';
 import { RefreshTokensRepository } from './refresh-tokens.repository.js';
 
 export interface Session {
@@ -38,6 +41,7 @@ export class AuthService {
     private readonly users: UsersRepository,
     private readonly jwt: JwtService,
     private readonly refreshTokens: RefreshTokensRepository,
+    private readonly config: ConfigService,
   ) {}
 
   async register(body: unknown): Promise<Session> {
@@ -68,6 +72,35 @@ export class AuthService {
 
     this.throttle.clear(email);
     return this.startSession(found.user);
+  }
+
+  async googleSignIn(body: unknown): Promise<Session> {
+    const idToken = parseGoogleToken(body);
+    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+    if (!clientId) {
+      throw new Error('GOOGLE_CLIENT_ID is not configured');
+    }
+
+    const { email, name } = await verifyGoogleToken(idToken, clientId);
+
+    // Check if this email is already registered with a different provider
+    const existing = await this.users.findByEmailAndProvider(email, 'email');
+    if (existing) {
+      throw new ConflictException(
+        'This email is already registered with password. Please use email/password login instead.',
+      );
+    }
+
+    // Try to find or create Google user
+    let user = await this.users.findByEmailAndProvider(email, 'google');
+    if (!user) {
+      user = await this.users.createGoogle(email, name);
+      if (!user) {
+        throw new ConflictException('Failed to create Google account.');
+      }
+    }
+
+    return this.startSession(user);
   }
 
   /** A new access token. The refresh token stays the same until it expires. */

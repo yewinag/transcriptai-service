@@ -89,6 +89,38 @@ export class UsersRepository {
     }
   }
 
+  /** Create a Google OAuth user. Returns null if email is already registered (with any provider). */
+  async createGoogle(
+    email: string,
+    name: string,
+  ): Promise<PublicUser | null> {
+    const repository = this.dataSource.getRepository(User);
+    try {
+      const { identifiers } = await repository.insert({
+        email,
+        name,
+        provider: 'google',
+        emailVerified: true,
+      });
+      return await this.findById(String(identifiers[0].id));
+    } catch (error) {
+      if (isDuplicate(error)) return null;
+      throw error;
+    }
+  }
+
+  /** Find user by email and provider. Used for Google OAuth to check if account exists with this provider. */
+  async findByEmailAndProvider(
+    email: string,
+    provider: 'email' | 'google',
+  ): Promise<PublicUser | null> {
+    const user = await this.dataSource.getRepository(User).findOneBy({
+      email,
+      provider,
+    });
+    return user ? toPublic(user) : null;
+  }
+
   /** Returns null if the account is gone. */
   async recordLogin(id: string): Promise<PublicUser | null> {
     await this.dataSource

@@ -41,6 +41,13 @@ export class AuthController {
     return this.authService.login(body);
   }
 
+  @Post('google')
+  @HttpCode(200)
+  @ApiBody(bodyOf('idToken'))
+  googleSignIn(@Body() body: unknown): Promise<Session> {
+    return this.authService.googleSignIn(body);
+  }
+
   @Post('refresh')
   @HttpCode(200)
   @ApiBody(bodyOf('refreshToken'))
