@@ -8,6 +8,13 @@ export interface CaptionFormat {
   url?: string;
 }
 
+/** A downloadable stream. Only audio language fields are used here. */
+export interface MediaFormat {
+  acodec?: string;
+  language?: string | null;
+  format_note?: string;
+}
+
 /** The parts of the yt-dlp info document that are used here. */
 export interface VideoInfo {
   title?: string;
@@ -17,6 +24,7 @@ export interface VideoInfo {
   thumbnail?: string;
   live_status?: string;
   language?: string;
+  formats?: MediaFormat[];
   subtitles?: Record<string, CaptionFormat[]>;
   automatic_captions?: Record<string, CaptionFormat[]>;
 }

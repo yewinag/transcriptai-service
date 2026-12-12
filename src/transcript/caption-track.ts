@@ -17,10 +17,27 @@ const primary = (code: string) => code.split('-')[0].toLowerCase();
 const isTranslated = (url: string) => new URL(url).searchParams.has('tlang');
 
 /**
- * The language the video is spoken in: the language YouTube reports, otherwise
- * the language of its "-orig" automatic track, which is made from the speech itself.
+ * The language of the audio track YouTube marks "original". Videos with dubbed
+ * audio tracks have one; the uploader's language setting can disagree with it.
+ */
+function originalAudioLanguage(info: VideoInfo): string | null {
+  const format = (info.formats ?? []).find(
+    (f) =>
+      f.acodec !== 'none' &&
+      !!f.language &&
+      /\boriginal\b/i.test(f.format_note ?? ''),
+  );
+  return format?.language ? primary(format.language) : null;
+}
+
+/**
+ * The language the video is spoken in: the language of the audio track marked
+ * "original", otherwise the language YouTube reports, otherwise the language
+ * of its "-orig" automatic track, which is made from the speech itself.
  */
 export function spokenLanguage(info: VideoInfo): string {
+  const audio = originalAudioLanguage(info);
+  if (audio) return audio;
   if (info.language) return primary(info.language);
   const orig = Object.keys(info.automatic_captions ?? {}).find((key) =>
     key.endsWith('-orig'),

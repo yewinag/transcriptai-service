@@ -108,4 +108,31 @@ describe('spokenLanguage', () => {
       }),
     ).toBe('my');
   });
+
+  it('prefers the language of the original audio track over the reported one', () => {
+    // CXCrQcNXqT4: reported "ar", spoken English, with dubbed audio tracks.
+    expect(
+      spokenLanguage({
+        language: 'ar',
+        formats: [
+          { acodec: 'mp4a.40.5', language: 'ar', format_note: '360p' },
+          {
+            acodec: 'opus',
+            language: 'en-US',
+            format_note: 'English (US) original (default), medium',
+          },
+        ],
+        automatic_captions: { 'ar-orig': json3(), 'en-orig': json3() },
+      }),
+    ).toBe('en');
+  });
+
+  it('ignores audio tracks not marked original', () => {
+    expect(
+      spokenLanguage({
+        language: 'my',
+        formats: [{ acodec: 'opus', language: 'en', format_note: 'medium' }],
+      }),
+    ).toBe('my');
+  });
 });

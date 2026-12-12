@@ -55,6 +55,7 @@ TranscriptAI is a working prototype. It is not yet launched.
 | Frontend (`fe/`) | Functional, pages built | Homepage, transcript workspace, library, auth, profile, account, contact. Some homepage content is static. |
 | Node.js service (`nodejs-service/`) | Functional | Transcript, translation, AI, history, users, auth, admin, support feedback. |
 | Admin website (`admin-transcriptai/`) | Built (plan management and analytics pages) | Uses mock data in development. |
+| Chrome extension (`transcriptai-extension/`) | Planned; plan written, not started | React. Shows transcript and AI summary on YouTube pages. Not in the MVP until decided. See `transcriptai-extension/docs/development-plan.md`. |
 | Agent service (`agentive-py-service/`) | Separate; to be split out later | Powers the support chat. Not covered by this document. |
 | Database | Migrated (17 migrations) | MySQL 8. Schema is managed by the Node.js service. |
 | AI provider | OpenAI | Decided for now. The provider stays swappable; DeepSeek may be added later. |
@@ -156,6 +157,7 @@ Decided on 2026-12-11 for support chat: guests and signed-in users can chat; cha
 7. Decide who can be an admin and how the first admin is created. **Open**
 8. Decide what the pricing page says before launch. **Open**
 9. Decide when self-service payment is added, and which provider to use. **Open**
+10. Chrome extension: decide whether it is in the MVP (Decision 2 in its plan), the v1 scope (Decision 1), and how it reaches the backend without the API key (Decision 4; recommended: through the website server). **Open**
 
 ## 11. Source Files
 
@@ -166,3 +168,4 @@ Decided on 2026-12-11 for support chat: guests and signed-in users can chat; cha
 - `nodejs-service/src/admin/` (plan admin endpoints)
 - `fe/src/` (frontend pages and components)
 - `nodejs-service/docs/developer-guide.md` (setup, migrations, deployment)
+- `transcriptai-extension/docs/development-plan.md` (Chrome extension plan)
