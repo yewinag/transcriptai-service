@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AdminRepository } from './admin.repository.js';
 import { AdminService } from './admin.service.js';
 
-const user = { id: '5', email: 'a@example.com', name: null, role: 'user' as const, plan: 'pro' as const, createdAt: new Date(), lastLoginAt: null };
+const user = { id: '5', email: 'a@example.com', name: null, role: 'user' as const, plan: 'pro_monthly' as const, createdAt: new Date(), lastLoginAt: null };
 
 function setup(changePlan: ReturnType<typeof vi.fn>) {
   const repository = { changePlan } as unknown as AdminRepository;
@@ -15,23 +15,23 @@ describe('AdminService.changePlan', () => {
     const changePlan = vi.fn().mockResolvedValue({ status: 'changed', user });
     const service = setup(changePlan);
 
-    await expect(service.changePlan('1', '5', { plan: 'pro', note: 'Trial' })).resolves.toEqual(user);
-    expect(changePlan).toHaveBeenCalledWith('1', '5', 'pro', 'Trial');
+    await expect(service.changePlan('1', '5', { plan: 'pro_monthly', note: 'Trial' })).resolves.toEqual(user);
+    expect(changePlan).toHaveBeenCalledWith('1', '5', 'pro_monthly', 'Trial');
   });
 
   it('returns 404 when the user does not exist', async () => {
     const service = setup(vi.fn().mockResolvedValue({ status: 'not_found' }));
-    await expect(service.changePlan('1', '5', { plan: 'pro' })).rejects.toThrow(NotFoundException);
+    await expect(service.changePlan('1', '5', { plan: 'pro_monthly' })).rejects.toThrow(NotFoundException);
   });
 
   it('returns 400 when the user is already on that plan', async () => {
     const service = setup(vi.fn().mockResolvedValue({ status: 'unchanged' }));
-    await expect(service.changePlan('1', '5', { plan: 'pro' })).rejects.toThrow(BadRequestException);
+    await expect(service.changePlan('1', '5', { plan: 'pro_monthly' })).rejects.toThrow(BadRequestException);
   });
 
   it('refuses a bad user id before touching the database', async () => {
     const changePlan = vi.fn();
-    await expect(setup(changePlan).changePlan('1', 'abc', { plan: 'pro' })).rejects.toThrow(BadRequestException);
+    await expect(setup(changePlan).changePlan('1', 'abc', { plan: 'pro_monthly' })).rejects.toThrow(BadRequestException);
     expect(changePlan).not.toHaveBeenCalled();
   });
 });

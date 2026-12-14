@@ -13,16 +13,17 @@ export async function endExpiredPro(
   user: User,
   now: Date,
 ): Promise<boolean> {
-  if (user.plan !== 'pro' || isProActive(user.plan, user.planExpiresAt, now)) {
+  if (user.plan === 'free' || isProActive(user.plan, user.planExpiresAt, now)) {
     return false;
   }
+  const oldPlan = user.plan;
   await manager
     .getRepository(User)
     .update({ id: user.id }, { plan: 'free', planExpiresAt: null });
   await manager.getRepository(UserPlanChange).insert({
     userId: user.id,
     changedByUserId: null,
-    oldPlan: 'pro',
+    oldPlan,
     newPlan: 'free',
     note: 'Pro period ended',
   });

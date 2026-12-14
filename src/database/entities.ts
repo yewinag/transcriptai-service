@@ -16,6 +16,8 @@ import { BackgroundJob } from '../jobs/entities/background-job.entity.js';
 import { RefreshToken } from '../auth/entities/refresh-token.entity.js';
 import { AiUsageLog } from '../ai/entities/ai-usage-log.entity.js';
 import { AiSavedResult } from '../ai/entities/ai-saved-result.entity.js';
+import { AiConversation } from '../ai/entities/ai-conversation.entity.js';
+import { AiConversationMessage } from '../ai/entities/ai-conversation-message.entity.js';
 import { Feedback } from '../feedback/entities/feedback.entity.js';
 import { SupportConversation } from '../support/entities/support-conversation.entity.js';
 import { SupportMessage } from '../support/entities/support-message.entity.js';
@@ -40,6 +42,8 @@ export const ENTITIES = [
   RefreshToken,
   AiUsageLog,
   AiSavedResult,
+  AiConversation,
+  AiConversationMessage,
   Feedback,
   SupportConversation,
   SupportMessage,

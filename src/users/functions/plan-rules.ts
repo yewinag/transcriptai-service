@@ -1,14 +1,21 @@
 // Plan rules from docs/subscription-plans.md. Pure functions, no database.
 
-export type Plan = 'free' | 'pro';
+/** Plan values stored in users.plan and user_plan_changes (migration 0019). */
+export const PLANS = ['free', 'pro_monthly', 'pro_yearly'] as const;
+export type Plan = (typeof PLANS)[number];
+/** The paid plans. Each has its own length. */
+export type ProPlan = Exclude<Plan, 'free'>;
 /** Anonymous visitors are 'guest'. They have no account, so no plan. */
-export type Tier = 'guest' | Plan;
+export type Tier = 'guest' | 'free' | 'pro';
 
 /** Length of the AI limit window. It starts at the first counted AI request. */
 export const WINDOW_HOURS = 24;
 
-/** How long a Pro period lasts after an admin assigns it. */
-export const PRO_DAYS = 30;
+/** How long each Pro plan lasts after an admin assigns it. */
+export const PRO_DAYS: Record<ProPlan, number> = {
+  pro_monthly: 31,
+  pro_yearly: 365,
+};
 
 /** AI requests allowed in one window. Pro's limit is one pool across all AI features. */
 export const AI_LIMITS: Record<Tier, number> = {
@@ -19,21 +26,26 @@ export const AI_LIMITS: Record<Tier, number> = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Both Pro plans give the Pro tier. Free and guests do not. */
+export function tierOf(plan: Plan): 'free' | 'pro' {
+  return plan === 'free' ? 'free' : 'pro';
+}
+
 /**
- * Pro lasts until planExpiresAt. A Pro row with no end date is treated as not
- * expired (accounts made before expiry existed).
+ * A paid plan lasts until planExpiresAt. A paid row with no end date is treated
+ * as not expired (accounts made before expiry existed).
  */
 export function isProActive(
   plan: Plan,
   planExpiresAt: Date | null,
   now: Date,
 ): boolean {
-  return plan === 'pro' && (planExpiresAt === null || planExpiresAt > now);
+  return plan !== 'free' && (planExpiresAt === null || planExpiresAt > now);
 }
 
-/** When a Pro period assigned at `now` ends. */
-export function proExpiry(now: Date): Date {
-  return new Date(now.getTime() + PRO_DAYS * DAY_MS);
+/** When a Pro period of this plan, assigned at `now`, ends. */
+export function proExpiry(plan: ProPlan, now: Date): Date {
+  return new Date(now.getTime() + PRO_DAYS[plan] * DAY_MS);
 }
 
 /** Features a signed-in Free user can use, in addition to the summary. */

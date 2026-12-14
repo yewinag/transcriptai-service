@@ -70,7 +70,7 @@ describe('AiService', () => {
       language: 'en',
       segments: [{ startMs: 0, endMs: 1, text: 'Hello.' }],
     });
-    currentPlan.mockReset().mockResolvedValue('pro');
+    currentPlan.mockReset().mockResolvedValue('pro_monthly');
     touch.mockReset().mockResolvedValue('g1');
     reserve.mockReset().mockResolvedValue('1');
     finish.mockReset();

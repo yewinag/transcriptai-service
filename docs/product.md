@@ -4,6 +4,7 @@ Written for: the team. A snapshot of what the product does today, what is in the
 
 **Version:** v1 (stable baseline)
 **Snapshot date:** 2026-12-11
+**Last updated:** 2026-12-14 (chat with AI about a transcript frozen; per-feature AI limits decided; Pro Monthly and Pro Yearly plans in the admin; analytics and privacy rules added in section 7.1, extension analytics built (off until VITE_GA_MEASUREMENT_ID is set); see sections 4, 6, 7, 8, 9 and 10)
 **Based on:** the repository code (branch `feature/be-database`, latest commit `57752e1`) and team decisions of 2026-12-11. Where the code is the source of truth, this document follows the code.
 
 Items marked **Open** still need a team decision.
@@ -44,7 +45,7 @@ The MVP is the feature set the current code provides. The team approves this lis
 | 11 | Plan management by admin (set Free or Pro, plan history) | Admins |
 | 12 | English and Burmese UI | All |
 
-**Not in MVP (later):** personal collections (Pro), search, self-service payment, concurrent requests (Premium), audio transcription (Whisper), non-YouTube platforms, a fallback for videos without captions.
+**Not in MVP (later):** personal collections (Pro), search, online payment provider or automatic checkout (Pro is paid by crypto transfer, approved by hand; section 6.3), concurrent requests (Premium), audio transcription (Whisper), non-YouTube platforms, a fallback for videos without captions, chat with AI about a video's transcript (frozen 2026-12-14; see section 10).
 
 ## 4. Current Stage (Summary)
 
@@ -59,8 +60,9 @@ TranscriptAI is a working prototype. It is not yet launched.
 | Agent service (`agentive-py-service/`) | Separate; to be split out later | Powers the support chat. Not covered by this document. |
 | Database | Migrated (17 migrations) | MySQL 8. Schema is managed by the Node.js service. |
 | AI provider | OpenAI | Decided for now. The provider stays swappable; DeepSeek may be added later. |
+| Chat with AI about a transcript | Frozen (2026-12-14). Code exists in the Node.js service, the website and the extension; it is not in the MVP and not launched. | Not tested against live OpenAI. Do not promise it to users. See section 10. |
 | Deployment | Not launched | Hosting: Fly.io (decided 2026-12-11). See the developer guide. |
-| Billing | None | No payment in Phase 1. |
+| Billing | Decided 2026-12-14: Pro is paid by crypto transfer (USDT TRC20, section 6.3), or by Thai bank transfer after an email request (section 6.4). Both are approved by an admin in the admin tool. The payment page is built. | No online payment provider. |
 
 ## 5. Service Responsibilities (Decided)
 
@@ -69,41 +71,89 @@ TranscriptAI is a working prototype. It is not yet launched.
 | **Node.js (NestJS, `nodejs-service/`)** | Transcript extraction, translation, AI summary, clean transcript, key insights, structured notes, plan and limit checks, users, auth, history, admin. |
 | **Agent service (FastAPI, `agentive-py-service/`)** | The customer-service agent for the support chat. Will become a separate service. |
 
-## 6. Plans and Limits (As Built in Code)
+## 6. Plans and Limits (Decided 2026-12-14; code not yet updated)
 
-This section follows the code. The approved plan document, `docs/subscription-plans.md`, still has the older values. Section 9 lists the differences.
+This section is the decided plan. The code still runs the older values (one shared pool of 40 per 24 hours). Section 9 lists the differences, and the code will be changed later.
 
-| | Guest | Free (registered) | Pro (registered) |
+There are three plan types: **Free** (for guests and registered users), **Pro Monthly** and **Pro Yearly** (for registered users only). A guest is a user type, not a plan: a guest is on the Free plan with the guest limits below.
+
+### 6.1 Plan types
+
+| | Free | Pro Monthly | Pro Yearly |
 |---|---|---|---|
-| How the plan is set | No account | Default for every new account | Set by an admin |
-| Payment | No | No | No |
-| Transcript, timestamps, copy | Yes | Yes | Yes |
-| AI summary | Yes | Yes | Yes |
-| Clean transcript | No | Yes | Yes |
-| Key insights | No | Yes | Yes |
-| Structured notes | No | No | Yes |
-| Translation to Burmese or English | Yes | Yes | Yes |
-| AI requests per 24 hours | 10 | 40 | 40 |
-| AI limit pool | Per browser guest session | Per account | Per account, shared across AI features |
-| Video history | 7 days of inactivity | Permanent | Permanent |
-| Plan period | Not applicable | No end date | 30 days from the admin's assignment, then Free. Renewed only by an admin. |
-| Concurrent requests | 1 | 1 | 1 |
+| Who it is for | Guests and registered users. Default for every new account. | Registered users | Registered users |
+| How the plan is set | Default | Set by an admin | Set by an admin |
+| Payment | No | Crypto transfer, approved by an admin (section 6.3) | Crypto transfer, approved by an admin (section 6.3) |
+| AI summary | Yes (guest and registered) | Yes | Yes |
+| Clean transcript | No (guest), Yes (registered) | Yes | Yes |
+| Key insights | No (guest), Yes (registered) | Yes | Yes |
+| Structured notes | No | Yes | Yes |
+| AI requests per 24 hours, per AI feature | 10 (guest, summary only, not changed by the 2026-12-14 decision), 30 (registered) | 100 | 100 |
+| AI limit count | Per AI feature, per browser guest session (guest), per AI feature, per account (registered) | Per AI feature, per account | Per AI feature, per account |
+| Video history | 7 days of inactivity (guest), permanent (registered) | Permanent | Permanent |
+| Plan period | No end date | 31 days from the admin's assignment, then Free. Renewed only by an admin. | 365 days from the admin's assignment, then Free. Renewed only by an admin. |
 
-**Counting rules (in code):**
-- The window is 24 hours, starting at the first counted AI request.
-- Cached results do not count. Saved results are returned without a new AI call.
+Pro Monthly and Pro Yearly have the same features and limits. They are separate plan values in the code (`pro_monthly`, `pro_yearly`, migration 0019). An admin chooses the plan, and the period follows from it.
+
+### 6.3 Pro payment flow, crypto (decided 2026-12-14; payment page built, approval by hand)
+
+Pro is paid by a crypto transfer, and an admin approves it by hand. No payment provider or webhook is used. The steps are:
+
+1. The user, signed in, chooses Pro Monthly or Pro Yearly on the pricing page and opens the payment page.
+2. The payment page shows the wallet address and a QR code for **USDT on the TRON network (TRC20)**, and the amount for the chosen plan. (The request said "usdt20 (torn)"; we read this as USDT TRC20 on TRON. Confirm.)
+3. The user sends the USDT from their own wallet.
+4. The payment page gives the support email. The user emails it with a **screenshot of the transfer** and their **user name**.
+5. An admin checks the transfer on the blockchain explorer, using the transaction ID shown in the screenshot: the amount, the receiving address, the network, and that the transaction has not been used before. The screenshot must show the transaction ID; a screenshot without it is not enough. (The explorer check is our addition; please confirm.)
+6. If it matches, the admin sets the user's plan to Pro in the admin tool. The approval is recorded in the plan change history with the transaction ID as the note. Target: within 5 minutes.
+
+Rules:
+- Each transaction ID can be used for one approval only.
+- The user name is used to find the account. Names may not be unique, so how to match a name to one account is open (section 10).
+- A payment that is wrong in amount or network is not approved until the user sends the difference or the correct payment. How to handle this is open (section 10).
+- The wallet address is set in configuration, not in code, so it can be changed.
+
+Prices (decided 2026-12-14): Pro Monthly 4 USDT a month; Pro Yearly 3 USDT a month, billed 36 USDT a year.
+
+### 6.4 Pro by bank transfer, requested by email (decided 2026-12-14; on the payment page, approval by hand)
+
+For users who have no crypto wallet, or prefer not to use crypto. Nothing is paid on the website.
+
+1. The payment page (section 6.3) has a second option: "Request Pro by email". It opens an email to the support address with the plan filled in. No name is needed.
+2. The admin replies by email with a Thai bank payment QR code and the amount. The bank details are sent by email, not shown on the website.
+3. The user pays the amount by bank transfer.
+4. When the admin confirms the payment, the admin sets the user's plan to Pro in the admin tool, with the bank transfer noted in the plan change history.
+5. Target: within 2 minutes of confirmation. (The crypto flow in section 6.3 targets 5 minutes.)
+
+Amounts (decided 2026-12-14): Pro Monthly 136 THB; Pro Yearly 1,000 THB. The approved plan document (2026-12-12) says 150 THB a month; the 136 THB figure is the one decided on 2026-12-14 and replaces it for bank transfers.
+
+Pro period: decided 2026-12-14 as 31 days for Pro Monthly and 365 days for Pro Yearly (section 6.1). The approved plan document says 1 month and 1 year; it is unchanged until the team decides. Not decided yet: who covers approvals outside working hours, and refunds.
+
+### 6.2 User types
+
+| | Guest | Registered |
+|---|---|---|
+| Account | No | Yes (register and log in) |
+| Plan | Free only | Free, Pro Monthly or Pro Yearly |
+| Transcript, timestamps, copy | Yes | Yes |
+| Translation to Burmese or English | Yes | Yes |
+| Concurrent requests | 1 | 1 |
+
+**Counting rules (decided 2026-12-14):**
+- Each AI feature (summary, key insights, clean transcript, structured notes) has its own count and its own 24-hour window. The window starts at the user's first request for that feature.
+- Cached results are not counted. Saved results are returned without a new AI call.
 - Failed requests do not count.
 - A clean transcript counts as one request, even if it needs several AI calls internally.
 - Translation is not an AI feature and does not count.
 
-**Messages users see (in code):**
-- Over the limit: "You have reached your AI limit for this 24-hour period. Please try again later."
+**Messages users see:**
+- Over the limit (decided 2026-12-14): "You have reached your AI limit of {limit} for this 24-hour period. Please try again later." `{limit}` is the user's own limit for that AI feature: 10 for a guest, 30 for Free, 100 for Pro. The same message is shown to all users, with a different number.
+- The code currently says "You are in the daily limit of 40 AI requests." (section 9). It will be changed later.
 - Guest asks for a signed-in feature: "Sign in to use this AI feature."
 - Free asks for a Pro feature: "This AI feature is available on Pro."
 
-**Pro period (in code):** An admin sets the plan to Pro. The Pro period ends 30 days later, and the account is treated as Free from then on. An admin must set Pro again to renew.
+**Pro period (in code):** An admin sets the plan to Pro Monthly (31 days) or Pro Yearly (365 days). The period ends then, and the account is treated as Free from then on. An admin must set the plan again to renew.
 
-**Admin actions (in code):** An admin can set a user's plan to Free or Pro with an optional note, and can view the plan change history for a user.
+**Admin actions (in code):** An admin can set a user's plan to Free, Pro Monthly or Pro Yearly with an optional note, and can view the plan change history for a user. A change from one Pro plan to the other is recorded in the history.
 
 ## 7. Current Rules
 
@@ -117,26 +167,37 @@ This section follows the code. The approved plan document, `docs/subscription-pl
 - **Retention:** Registered users keep history permanently. Guests keep history for 7 days of inactivity.
 - **Guest identity:** A guest is a browser session with a random token stored in a cookie. A new browser or a cleared cookie is a new guest.
 
+### 7.1 Analytics and privacy (decided 2026-12-14)
+
+- **Website:** Google Analytics 4 and Google Tag Manager are installed on the website by the team.
+- **Chrome extension (decided 2026-12-14; built, off until configured):** Chrome's Manifest V3 does not allow an extension to load Google's tag script or a tag manager container. So the extension's background worker sends the panel's events to GA4's browser collection endpoint (`google-analytics.com/g/collect`), using the public measurement ID. No API secret is used or shipped. The build reads `VITE_GA_MEASUREMENT_ID`; when it is empty, nothing is sent.
+  - Permissions added: `storage` (one random client ID per install) and host access to `https://www.google-analytics.com/*`.
+  - Events (codes only): `panel_shown`, `transcript_loaded` (language), `language_changed` (language), `copy_used` (mode), `ai_view_opened` (feature), `ai_created` (feature, language), `ai_failed` (feature, HTTP status), `account_opened`, `view_plans_clicked`, `sign_in_clicked` (mode: login or register). The background worker refuses any other event or parameter.
+  - **Open:** whether users are asked before any event is sent (section 10, item 15). The extension does not ask yet.
+- **Never sent:** video URLs or IDs, transcript text, AI output, email, name, or the account ID. Only a random analytics ID, generated once per browser or extension install, may identify a visitor.
+- **Store disclosure:** before the extension sends any analytics, its Chrome Web Store listing and the privacy policy must describe what is collected and why.
+
 ## 8. AI Features
 
 - **AI outputs:** Summary, key insights, clean transcript, structured notes.
+- **Chat with AI about a transcript:** Frozen (2026-12-14). Not an MVP feature. Its product flow (temporary answers, saved only after a thumbs up or down) is not decided; see section 10.
 - **Provider:** OpenAI for now (decided). DeepSeek may be added later. The provider stays behind one service interface.
 - **Model:** Set by `AI_MODEL` in the Node.js service's environment. The code default is `gpt-6-luna`.
 - **Cost:** OpenAI calls cost money and are counted. Live calls need approval before testing.
 
 ## 9. Known Gaps and Differences from the Approved Plan Document
 
-The code currently runs these values. `docs/subscription-plans.md` is kept unchanged for now. The team will decide after getting users whether the plan values change in code or in that document.
+The code currently runs these values. The decided limits in section 6 (2026-12-14) are not yet in the code; the code will be changed later.
 
-| Topic | Approved plan document says | Code does |
+| Topic | Decided or approved plan says | Code does |
 |---|---|---|
-| Free AI limit | 10 per 24 hours | 40 per 24 hours |
-| Pro AI limit | 50 per 24 hours | 40 per 24 hours |
-| Free features | Summary only | Summary, clean transcript, key insights |
-| Translation | Pro only | All users |
+| Free AI limit | 30 per 24 hours for each AI feature (decided 2026-12-14) | 40 per 24 hours, one pool shared by all AI features |
+| Pro AI limit | 100 per 24 hours for each AI feature, monthly and yearly (decided 2026-12-14) | 40 per 24 hours, one pool shared by all AI features |
+| Free features | All four AI features, 30 each (`subscription-plans.md`) | Summary, clean transcript, key insights. No structured notes. |
+| Translation | Not an AI feature; all users (`subscription-plans.md`) | All users |
 | Global daily AI cap | Not in the plan document | `.env.example` mentions `AI_DAILY_LIMIT=20`, but no code reads it. Not implemented. |
 | Guest 7-day cleanup | Required | Session expiry is stored; cleanup job is not built |
-| Limit message | Mentions Pro | Generic message (section 6) |
+| Limit message | "You have reached your AI limit of {limit} for this 24-hour period. Please try again later.", with the user's own limit (decided 2026-12-14) | "You are in the daily limit of N AI requests." |
 
 Other gaps:
 1. Burmese translation quality has not been reviewed.
@@ -150,14 +211,19 @@ Decided on 2026-12-11 for support chat: guests and signed-in users can chat; cha
 ## 10. Open Decisions
 
 1. After getting users, decide whether plan values change in code or in `docs/subscription-plans.md`. Until then, `subscription-plans.md` stays as it is. **Open**
-2. After getting users, confirm the Free and Pro limits (currently 40 each, so Pro's only difference is the features). **Open**
+2. Free and Pro limits: **Decided 2026-12-14.** Free gets 30 per 24 hours for each AI feature; Pro gets 100 per 24 hours for each AI feature (monthly and yearly). Cached results are not counted. The code change is still to do.
+12. Limit message: **Decided 2026-12-14.** Same wording for all users, with the user's own limit in place of `{limit}` (section 6). The code change is still to do. Open only if the wording itself needs a change.
+13. Guests: whether the guest limit (10 per 24 hours, summary only) changes to a per-feature count. **Open**
+14. Free: whether structured notes are included. The approved plan document says yes; section 6 says no. **Open**
 3. Decide whether the `AI_DAILY_LIMIT` global cap is wanted. If yes, build it; if not, remove it from `.env.example`. **Open**
 4. Decide whether to keep the Claude generator in the code. **Open**
 5. Decide the support chat retention period. **Open**
 7. Decide who can be an admin and how the first admin is created. **Open**
 8. Decide what the pricing page says before launch. **Open**
-9. Decide when self-service payment is added, and which provider to use. **Open**
+9. Payment: crypto transfer (section 6.3) and bank transfer requested by email (section 6.4) are decided and the payment page is built. Open points: approval cover outside working hours, and handling of wrong amounts and refunds. The Burmese text on the payment page needs a native speaker's review before launch. **Open**
 10. Chrome extension: decide whether it is in the MVP (Decision 2 in its plan), the v1 scope (Decision 1), and how it reaches the backend without the API key (Decision 4; recommended: through the website server). **Open**
+11. Chat with AI about a transcript: **Frozen** by the product owner on 2026-12-14. When it is unfrozen, decide: the product flow (proposed: one-time chat, with an answer kept only after a thumbs up or down); where unrated answers are held and for how long (proposed: a temporary server-side store, 15-minute expiry); whether unrated answers count toward the daily limit; whether guests and the extension get the feature; and whether the current conversation tables are replaced. **Open**
+15. Extension analytics (section 7.1): the transport (GA4 browser collection endpoint, no secret) and the event list are **decided and built**, 2026-12-14. Still open: (a) whether the extension asks users to opt in before any event is sent; until that is decided, set `VITE_GA_MEASUREMENT_ID` only for builds where it is settled; (b) confirm that the GA4 property matches the website's measurement ID. **Open**
 
 ## 11. Source Files
 

@@ -1,14 +1,14 @@
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn, type Relation } from 'typeorm';
 import { AiConversation } from './ai-conversation.entity.js';
-import { datetime } from '../../database/columns.js';
+import { PRIMARY_ID, datetime, ubigint } from '../../database/columns.js';
 
 @Entity('ai_conversation_messages')
 export class AiConversationMessage {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn(PRIMARY_ID)
+  id!: string;
 
-  @Column()
-  conversationId!: number;
+  @Column(ubigint('conversation_id'))
+  conversationId!: string;
 
   @ManyToOne(() => AiConversation, (conversation) => conversation.messages, {
     onDelete: 'CASCADE',

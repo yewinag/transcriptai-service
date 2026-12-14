@@ -127,7 +127,11 @@ export class AdminService {
 
     return {
       rangeDays,
-      totals: { users: raw.totalUsers, freeUsers: planCount('free'), proUsers: planCount('pro') },
+      totals: {
+        users: raw.totalUsers,
+        freeUsers: planCount('free'),
+        proUsers: planCount('pro_monthly') + planCount('pro_yearly'),
+      },
       daily: fillDailySeries(keys, counts),
       aiByFeature: raw.aiByFeature,
     };

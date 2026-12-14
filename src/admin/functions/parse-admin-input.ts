@@ -1,8 +1,9 @@
 // Checks what a super admin sent. Query strings and bodies are untrusted.
 import { BadRequestException } from '@nestjs/common';
 
-export const PLANS = ['free', 'pro'] as const;
-export type Plan = (typeof PLANS)[number];
+import { PLANS, type Plan } from '../../users/functions/plan-rules.js';
+
+export type { Plan };
 
 const MAX_PAGE_SIZE = 100;
 const MAX_NOTE_LENGTH = 255;
@@ -20,7 +21,7 @@ export function parseId(value: unknown, name = 'id'): string {
 
 export function parsePlan(value: unknown): Plan {
   if (typeof value !== 'string' || !PLANS.includes(value as Plan)) {
-    throw new BadRequestException('plan must be "free" or "pro".');
+    throw new BadRequestException('plan must be "free", "pro_monthly" or "pro_yearly".');
   }
   return value as Plan;
 }

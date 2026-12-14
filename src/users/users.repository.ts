@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, QueryFailedError } from 'typeorm';
 import { User } from './entities/user.entity.js';
 import { endExpiredPro } from './functions/end-expired-pro.js';
-import type { Plan } from './functions/plan-rules.js';
+import { isProActive, type Plan } from './functions/plan-rules.js';
 
 /** What the API may show about a user. Never includes the password hash. */
 export interface PublicUser {
@@ -15,22 +15,29 @@ export interface PublicUser {
   emailVerified: boolean;
   /** 'admin' is a super admin. */
   role: 'user' | 'admin';
-  plan: 'free' | 'pro';
+  /** The plan in effect now: a Pro period that has ended shows as free. */
+  plan: Plan;
+  /** When the Pro period ends. Null unless the plan is Pro. */
+  planExpiresAt: Date | null;
   lastLoginAt: Date | null;
   createdAt: Date;
 }
 
-const toPublic = (user: User): PublicUser => ({
-  id: user.id,
-  email: user.email,
-  name: user.name,
-  provider: user.provider,
-  emailVerified: user.emailVerified,
-  role: user.role,
-  plan: user.plan,
-  lastLoginAt: user.lastLoginAt,
-  createdAt: user.createdAt,
-});
+const toPublic = (user: User): PublicUser => {
+  const pro = isProActive(user.plan, user.planExpiresAt, new Date());
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    provider: user.provider,
+    emailVerified: user.emailVerified,
+    role: user.role,
+    plan: pro ? user.plan : 'free',
+    planExpiresAt: pro ? user.planExpiresAt : null,
+    lastLoginAt: user.lastLoginAt,
+    createdAt: user.createdAt,
+  };
+};
 
 const isDuplicate = (error: unknown) =>
   error instanceof QueryFailedError &&

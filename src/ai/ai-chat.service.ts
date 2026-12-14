@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { OpenAI } from 'openai';
 import { TranscriptRepository } from '../transcript/transcript.repository.js';
+import { tierOf } from '../users/functions/plan-rules.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { AiConversationsRepository } from './ai-conversations.repository.js';
 import type { AiConversationMessage } from './entities/ai-conversation-message.entity.js';
@@ -38,26 +39,28 @@ export class AiChatService {
     if (!user) throw new NotFoundException('User not found');
 
     // Check subscription limit
-    const limit = CHAT_LIMITS[user.plan] || CHAT_LIMITS.free;
+    const limit = CHAT_LIMITS[tierOf(user.plan)];
     const videosChatted = await this.conversations.countUserVideosChattedToday(userId);
     if (videosChatted >= limit) {
       throw new ForbiddenException(`Daily chat limit (${limit} videos) reached. Try again tomorrow.`);
     }
 
-    // Get or create conversation
-    const conversation = await this.conversations.findOrCreateConversation(userId, videoId);
+    const ref = await this.transcripts.findOriginalRef(videoId);
+    if (!ref) {
+      throw new NotFoundException('Transcript not found for this video');
+    }
 
-    // Get transcript
     const transcript = await this.transcripts.findOriginal(videoId);
     if (!transcript) {
       throw new NotFoundException('Transcript not found for this video');
     }
 
-    // Build transcript text
     const transcriptText = transcript.segments.map((seg) => seg.text).join(' ');
     if (!transcriptText.trim()) {
       throw new BadRequestException('Transcript is empty');
     }
+
+    const conversation = await this.conversations.findOrCreateConversation(userId, ref.videoId);
 
     // Call OpenAI
     const response = await this.openai.chat.completions.create({
@@ -86,12 +89,12 @@ export class AiChatService {
   }
 
   async getConversation(userId: string, conversationId: string) {
-    const conversation = await this.conversations.getConversationWithMessages(Number(conversationId));
+    const conversation = await this.conversations.getConversationWithMessages(conversationId);
     if (!conversation) {
       throw new NotFoundException('Conversation not found');
     }
 
-    if (conversation.userId !== Number(userId)) {
+    if (conversation.userId !== userId) {
       throw new ForbiddenException('You do not have access to this conversation');
     }
 

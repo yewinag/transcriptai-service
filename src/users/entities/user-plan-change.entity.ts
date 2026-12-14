@@ -6,6 +6,7 @@ import {
   ubigint,
   varchar,
 } from '../../database/columns.js';
+import type { Plan } from '../functions/plan-rules.js';
 
 // One plan change made by a super admin (migration 0011).
 @Entity('user_plan_changes')
@@ -19,11 +20,11 @@ export class UserPlanChange {
   @Column(ubigint('changed_by_user_id', { nullable: true }))
   changedByUserId!: string | null;
 
-  @Column(varchar('old_plan', 10))
-  oldPlan!: 'free' | 'pro';
+  @Column(varchar('old_plan', 20))
+  oldPlan!: Plan;
 
-  @Column(varchar('new_plan', 10))
-  newPlan!: 'free' | 'pro';
+  @Column(varchar('new_plan', 20))
+  newPlan!: Plan;
 
   @Column(varchar('note', 255, { nullable: true }))
   note!: string | null;

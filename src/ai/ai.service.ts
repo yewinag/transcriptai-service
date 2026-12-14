@@ -15,6 +15,7 @@ import { TranscriptService } from '../transcript/transcript.service.js';
 import { GuestSessionsRepository } from '../users/guest-sessions.repository.js';
 import { isGuestToken } from '../users/functions/guest-token.js';
 import {
+  tierOf,
   AI_LIMITS,
   canUseFeature,
   type Tier,
@@ -179,7 +180,7 @@ export class AiService {
     if (userId) {
       const plan = await this.users.currentPlan(userId);
       if (plan === null) throw new UnauthorizedException('Please sign in again.');
-      return { tier: plan, userId, guestSessionId: null };
+      return { tier: tierOf(plan), userId, guestSessionId: null };
     }
     if (!isGuestToken(guestToken)) {
       throw new BadRequestException('A guest session is required.');

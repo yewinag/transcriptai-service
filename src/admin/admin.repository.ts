@@ -120,8 +120,8 @@ const toAdminUser = (user: User): AdminUserView => ({
   email: user.email,
   name: user.name,
   role: user.role,
-  plan: isProActive(user.plan, user.planExpiresAt, new Date()) ? 'pro' : 'free',
-  planExpiresAt: user.plan === 'pro' ? user.planExpiresAt : null,
+  plan: isProActive(user.plan, user.planExpiresAt, new Date()) ? user.plan : 'free',
+  planExpiresAt: user.plan !== 'free' ? user.planExpiresAt : null,
   createdAt: user.createdAt,
   lastLoginAt: user.lastLoginAt,
 });
@@ -208,8 +208,8 @@ export class AdminRepository {
         { id: userId },
         {
           plan: newPlan,
-          // Pro lasts 30 days from this assignment; Free has no end date.
-          planExpiresAt: newPlan === 'pro' ? proExpiry(now) : null,
+          // A Pro plan lasts its own length from this assignment; Free has no end date.
+          planExpiresAt: newPlan === 'free' ? null : proExpiry(newPlan, now),
         },
       );
       await manager.getRepository(UserPlanChange).insert({

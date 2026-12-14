@@ -18,6 +18,7 @@ import { SupportChat1765000000015 } from './0015-support-chat.js';
 import { SupportRating1765000000016 } from './0016-support-rating.js';
 import { TranscriptReview1765000000017 } from './0017-transcript-review.js';
 import { AiConversations1702396800000 } from './0018-ai-conversations.js';
+import { ProMonthlyYearly1765000000019 } from './0019-pro-monthly-yearly.js';
 
 export const MIGRATIONS = [
   VideosAndExtractions1765000000001,
@@ -38,4 +39,5 @@ export const MIGRATIONS = [
   SupportRating1765000000016,
   TranscriptReview1765000000017,
   AiConversations1702396800000,
+  ProMonthlyYearly1765000000019,
 ];

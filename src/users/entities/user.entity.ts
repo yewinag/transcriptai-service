@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import type { Plan } from '../functions/plan-rules.js';
 import { UserCollection } from '../../collections/entities/user-collection.entity.js';
 import {
   PRIMARY_ID,
@@ -60,9 +61,9 @@ export class User {
   @Column(varchar('role', 10, { insert: false }))
   role!: 'user' | 'admin';
 
-  // Free or Pro, set by a super admin (migration 0011). MySQL default 'free' applies to new accounts.
-  @Column(varchar('plan', 10, { insert: false }))
-  plan!: 'free' | 'pro';
+  // Free or a Pro plan, set by a super admin (migrations 0011, 0019). MySQL default 'free' applies to new accounts.
+  @Column(varchar('plan', 20, { insert: false }))
+  plan!: Plan;
 
   // When the Pro period ends (migration 0012). Null for Free accounts.
   @Column(datetime('plan_expires_at', { nullable: true }))

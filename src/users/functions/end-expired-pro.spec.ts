@@ -10,7 +10,7 @@ describe('endExpiredPro', () => {
     getRepository: (entity: { name: string }) =>
       entity.name === 'User' ? { update } : { insert },
   } as unknown as EntityManager;
-  const userWith = (plan: 'free' | 'pro', planExpiresAt: Date | null) =>
+  const userWith = (plan: 'free' | 'pro_monthly', planExpiresAt: Date | null) =>
     ({ id: '7', plan, planExpiresAt }) as User;
 
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('endExpiredPro', () => {
   });
 
   it('moves an ended Pro period back to Free and records it', async () => {
-    const user = userWith('pro', new Date('2026-12-07T10:00:00Z'));
+    const user = userWith('pro_monthly', new Date('2026-12-07T10:00:00Z'));
 
     expect(await endExpiredPro(manager, user, now)).toBe(true);
     expect(update).toHaveBeenCalledWith(
@@ -29,7 +29,7 @@ describe('endExpiredPro', () => {
     expect(insert).toHaveBeenCalledWith({
       userId: '7',
       changedByUserId: null,
-      oldPlan: 'pro',
+      oldPlan: 'pro_monthly',
       newPlan: 'free',
       note: 'Pro period ended',
     });
@@ -37,7 +37,7 @@ describe('endExpiredPro', () => {
   });
 
   it('leaves an active Pro period alone', async () => {
-    const user = userWith('pro', new Date('2026-12-20T10:00:00Z'));
+    const user = userWith('pro_monthly', new Date('2026-12-20T10:00:00Z'));
 
     expect(await endExpiredPro(manager, user, now)).toBe(false);
     expect(update).not.toHaveBeenCalled();

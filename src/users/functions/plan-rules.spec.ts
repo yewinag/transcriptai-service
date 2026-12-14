@@ -4,35 +4,48 @@ import {
   canUseFeature,
   isProActive,
   proExpiry,
+  tierOf,
 } from './plan-rules.js';
 
 describe('plan rules', () => {
   const now = new Date('2026-12-08T10:00:00Z');
   const later = new Date('2026-12-09T10:00:00Z');
   const earlier = new Date('2026-12-07T10:00:00Z');
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
   it('sets the limits from the approved plan', () => {
     expect(AI_LIMITS).toEqual({ guest: 10, free: 40, pro: 40 });
   });
 
-  it('keeps Pro active until its end date', () => {
-    expect(isProActive('pro', later, now)).toBe(true);
-    expect(isProActive('pro', earlier, now)).toBe(false);
-    expect(isProActive('pro', now, now)).toBe(false);
+  it('gives both Pro plans the Pro tier', () => {
+    expect(tierOf('free')).toBe('free');
+    expect(tierOf('pro_monthly')).toBe('pro');
+    expect(tierOf('pro_yearly')).toBe('pro');
+  });
+
+  it('keeps a Pro plan active until its end date', () => {
+    expect(isProActive('pro_monthly', later, now)).toBe(true);
+    expect(isProActive('pro_yearly', later, now)).toBe(true);
+    expect(isProActive('pro_monthly', earlier, now)).toBe(false);
+    expect(isProActive('pro_yearly', now, now)).toBe(false);
   });
 
   it('treats a Pro row without an end date as active', () => {
-    expect(isProActive('pro', null, now)).toBe(true);
+    expect(isProActive('pro_monthly', null, now)).toBe(true);
   });
 
   it('is never Pro when the plan is free', () => {
     expect(isProActive('free', later, now)).toBe(false);
   });
 
-  it('ends Pro 30 days after assignment', () => {
-    expect(proExpiry(now).getTime() - now.getTime()).toBe(
-      PRO_DAYS * 24 * 60 * 60 * 1000,
-    );
+  it('ends monthly Pro 31 days after assignment', () => {
+    expect(PRO_DAYS.pro_monthly).toBe(31);
+    expect(proExpiry('pro_monthly', now).getTime() - now.getTime()).toBe(31 * DAY_MS);
+  });
+
+  it('ends yearly Pro 365 days after assignment', () => {
+    expect(PRO_DAYS.pro_yearly).toBe(365);
+    expect(proExpiry('pro_yearly', now).getTime() - now.getTime()).toBe(365 * DAY_MS);
   });
 
   it.each([

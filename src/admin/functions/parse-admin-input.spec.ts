@@ -20,15 +20,17 @@ describe('parseId', () => {
 });
 
 describe('parsePlanChange', () => {
-  it('accepts free or pro with an optional note', () => {
-    expect(parsePlanChange({ plan: 'pro', note: ' Trial ' })).toEqual({ plan: 'pro', note: 'Trial' });
+  it('accepts free, pro_monthly or pro_yearly with an optional note', () => {
+    expect(parsePlanChange({ plan: 'pro_monthly', note: ' Trial ' })).toEqual({ plan: 'pro_monthly', note: 'Trial' });
+    expect(parsePlanChange({ plan: 'pro_yearly' })).toEqual({ plan: 'pro_yearly', note: null });
     expect(parsePlanChange({ plan: 'free' })).toEqual({ plan: 'free', note: null });
   });
 
-  it('refuses other plans and long notes', () => {
+  it('refuses other plans, including the old single pro value, and long notes', () => {
     expect(() => parsePlanChange({ plan: 'premium' })).toThrow(BadRequestException);
+    expect(() => parsePlanChange({ plan: 'pro' })).toThrow(BadRequestException);
     expect(() => parsePlanChange({})).toThrow(BadRequestException);
-    expect(() => parsePlanChange({ plan: 'pro', note: 'x'.repeat(256) })).toThrow(BadRequestException);
+    expect(() => parsePlanChange({ plan: 'pro_monthly', note: 'x'.repeat(256) })).toThrow(BadRequestException);
   });
 });
 

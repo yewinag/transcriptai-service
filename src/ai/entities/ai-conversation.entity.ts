@@ -2,21 +2,21 @@ import { Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn, type Rela
 import { User } from '../../users/entities/user.entity.js';
 import { Video } from '../../videos/entities/video.entity.js';
 import { AiConversationMessage } from './ai-conversation-message.entity.js';
-import { datetime, READ_ONLY } from '../../database/columns.js';
+import { PRIMARY_ID, READ_ONLY, datetime, ubigint } from '../../database/columns.js';
 
 @Entity('ai_conversations')
 export class AiConversation {
-  @PrimaryGeneratedColumn()
-  id!: number;
+  @PrimaryGeneratedColumn(PRIMARY_ID)
+  id!: string;
 
-  @Column()
-  userId!: number;
+  @Column(ubigint('user_id'))
+  userId!: string;
 
   @ManyToOne(() => User, (user) => user.id)
   user?: Relation<User>;
 
-  @Column()
-  videoId!: number;
+  @Column(ubigint('video_id'))
+  videoId!: string;
 
   @ManyToOne(() => Video, (video) => video.id)
   video?: Relation<Video>;
