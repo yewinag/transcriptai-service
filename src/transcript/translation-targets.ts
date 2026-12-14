@@ -2,11 +2,17 @@
 // in any language; these are the languages offered as translation output.
 export const TRANSLATION_TARGETS = [
   'en',
-  'my',
-  'th',
+  'es',
+  'fr',
   'de',
-  'vi',
+  'it',
+  'pt',
+  'ru',
   'ja',
+  'ko',
+  'th',
+  'my',
+  'vi',
 ] as const;
 
 export type TranslationTarget = (typeof TRANSLATION_TARGETS)[number];

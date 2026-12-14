@@ -49,7 +49,7 @@ describe('TranscriptService', () => {
     });
   });
 
-  it.each(['en', 'my', 'th', 'de', 'vi', 'ja'])(
+  it.each(['en', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'ko', 'th', 'my', 'vi'])(
     'translates into %s',
     async (language) => {
       const translator = vi.fn().mockResolvedValue(['translated']);
@@ -61,7 +61,7 @@ describe('TranscriptService', () => {
     },
   );
 
-  it.each(['zz', 'fr', 'ko'])(
+  it.each(['zz', 'xx'])(
     'rejects %s, which is not a translation target',
     async (language) => {
       const translator = vi.fn();

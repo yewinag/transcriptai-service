@@ -8,6 +8,8 @@ import { AiUsageRepository } from './ai-usage.repository.js';
 import { AiController } from './ai.controller.js';
 import { AI_SETTINGS, AiService, TEXT_GENERATOR } from './ai.service.js';
 import { aiTarget, createOpenAiGenerator } from './openai-generator.js';
+import { AiChatService } from './ai-chat.service.js';
+import { AiConversationsRepository } from './ai-conversations.repository.js';
 
 const providerSettings = (config: ConfigService) => ({
   apiKey: config.get<string>('AI_API_KEY'),
@@ -21,8 +23,10 @@ const providerSettings = (config: ConfigService) => ({
   controllers: [AiController],
   providers: [
     AiService,
+    AiChatService,
     AiUsageRepository,
     AiResultsRepository,
+    AiConversationsRepository,
     {
       provide: TEXT_GENERATOR,
       inject: [ConfigService],
