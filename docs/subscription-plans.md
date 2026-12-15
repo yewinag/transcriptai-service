@@ -2,33 +2,33 @@
 
 Written for: the product owner and developers, to define what each plan includes, its limits, and how plans are managed.
 
-Status: **Approved by product owner (2026-12-12).** Items marked **Open** still need a decision. Limits and rules below apply in staging as well as production.
+Status: **Approved by product owner (2026-12-12). Updated 2026-12-15:** Pro 1-Month is 136 THB and lasts 31 days (confirmed by the product owner). Items marked **Open** still need a decision. Limits and rules below apply in staging as well as production.
 
 ---
 
 ## 1. Plan Summary
 
-| | Guest | Free (registered) | Pro 1-Month (150 THB) | Pro 1-Year (1000 THB) |
+| | Guest | Free (registered) | Pro 1-Month (136 THB) | Pro 1-Year (1000 THB) |
 |---|---|---|---|---|
 | Sign-up required | No | Yes (register and log in) | Yes (register and log in) | Yes (register and log in) |
 | How the plan is set | Not applicable | **Default for every new account** | Self-service or admin-managed | Self-service or admin-managed |
-| Pricing | Free | Free | 150 THB/month | 1000 THB/year |
+| Pricing | Free | Free | 136 THB/month (bank transfer) or 4 USDT/month (crypto) | 1000 THB/year (bank transfer) or 36 USDT/year (crypto) |
 | Transcript extraction | Yes | Yes | Yes | Yes |
 | Timestamp navigation and copy | Yes | Yes | Yes | Yes |
 | English to Burmese translation (not AI, not counted) | Yes | Yes | Yes | Yes |
 | **AI Summary** | ❌ | 30 per 24h | 100 per 24h | 100 per 24h |
 | **Key insights (AI)** | ❌ | 30 per 24h | 100 per 24h | 100 per 24h |
 | **Clean transcript (AI)** | ❌ | 30 per 24h | 100 per 24h | 100 per 24h |
-| **Proper notes (AI)** | ❌ | 30 per 24h | 100 per 24h | 100 per 24h |
+| **Structured notes (AI)** | ❌ | ❌ | 100 per 24h | 100 per 24h |
 | **Chat with AI about video's transcript (AI)** | ❌ | 10 videos per 24h | 100 videos per 24h | 100 videos per 24h |
 | Personal collections | No | No | Yes | Yes |
 | Video history | 7 days of inactivity | Permanent | Permanent | Permanent |
 | Concurrent requests | 1 | 1 | 1 (multiple is a future Premium feature) | 1 (multiple is a future Premium feature) |
-| Plan period | Not applicable | No end date | **1 month from purchase** | **1 year from purchase** |
+| Plan period | Not applicable | No end date | **31 days from purchase or admin assignment** | **365 days from purchase or admin assignment** |
 
 **Summary of the rules:**
 - **Guest:** Transcript and translation only. No AI features.
-- **Free:** All AI features with 30 per 24h limit for each feature (summary, key insights, clean transcript, proper notes) and 10 videos per 24h for chat.
+- **Free:** AI summary, key insights, and clean transcript, with 30 per 24h limit for each feature. No structured notes. 10 videos per 24h for chat.
 - **Pro 1-Month & Pro 1-Year:** All AI features with 100 per 24h limit for each feature and 100 videos per 24h for chat. Pro plans have personal collections.
 - Translation is not an AI feature and does not count toward any limit.
 - Cached and failed requests do not count.
@@ -36,10 +36,10 @@ Status: **Approved by product owner (2026-12-12).** Items marked **Open** still 
 ## 2. Definitions
 
 - **Guest:** A user who has not registered. Identified by a guest session. History is kept for 7 days of inactivity, per `db/db-design.md`. Guest can use transcript and translation only.
-- **Free:** A registered user. Every new account starts on Free. Free users have all AI features with 30 per 24h limits (or 10 for chat).
-- **Pro 1-Month:** A registered user with a 1-month subscription (150 THB). Pro users have all AI features with 100 per 24h limits (or 100 videos for chat) and personal collections.
-- **Pro 1-Year:** A registered user with a 1-year subscription (1000 THB). Same features and limits as Pro 1-Month but longer duration and better value.
-- **AI feature:** Any feature that calls an AI provider: AI summary, key insights, clean transcript, proper notes, and chat with AI about video's transcript. English to Burmese transcript translation is not AI and does not count toward the AI limit.
+- **Free:** A registered user. Every new account starts on Free. Free users have the AI summary, key insights, and clean transcript, with 30 per 24h limits for each (or 10 videos per 24h for chat). Structured notes are Pro only.
+- **Pro 1-Month:** A registered user with a 31-day subscription (136 THB). Pro users have all AI features with 100 per 24h limits (or 100 videos for chat) and personal collections.
+- **Pro 1-Year:** A registered user with a 365-day subscription (1000 THB). Same features and limits as Pro 1-Month but longer duration and better value.
+- **AI feature:** Any feature that calls an AI provider: AI summary, key insights, clean transcript, structured notes, and chat with AI about video's transcript. English to Burmese transcript translation is not AI and does not count toward the AI limit.
 - **Admin:** A staff account with access to the admin website. Admins can manage Free-to-Pro upgrades and view plan history.
 
 ## 3. Account Rules
@@ -52,7 +52,7 @@ Status: **Approved by product owner (2026-12-12).** Items marked **Open** still 
 6. **Every plan change is recorded.** Each change stores who made it (user via self-service, or admin), the old plan, the new plan, the time, and optionally a note (admin-only).
 7. **Pro expires at plan period end.** When a Pro 1-Month or Pro 1-Year period ends, the account automatically returns to Free. Users can renew by purchasing again.
 8. **Cached requests do not count.** Transcripts are cached by video ID. A request served from the cache does not count against the AI limit, so a user who gets a stored result does not use up their limit. Failed requests do not count either.
-9. **The AI limit is a 24-hour window per feature.** Each AI feature (summary, key insights, clean transcript, proper notes, chat) has its own 24-hour window. The window starts at the user's first request for that feature. Requests made within the window count toward that window's limit. When 24 hours have passed since the window started, the count resets for that feature.
+9. **The AI limit is a 24-hour window per feature.** Each AI feature (summary, key insights, clean transcript, structured notes, chat) has its own 24-hour window. The window starts at the user's first request for that feature. Requests made within the window count toward that window's limit. When 24 hours have passed since the window started, the count resets for that feature.
 10. **A guest is a browser that is not signed in.** The website keeps a random guest token in a cookie, and each guest session is counted on its own. A new browser, or a cleared cookie, is a new guest. A guest session lasts 7 days without a visit, the same as guest history.
 
 ## 4. Admin Plan Management
@@ -80,8 +80,8 @@ Status: **Approved by product owner (2026-12-12).** Items marked **Open** still 
 ### 5.1 AI Limits by Plan
 
 - **Guest:** No AI features. Transcript and translation only.
-- **Free:** 30 per 24h for each of: summary, key insights, clean transcript, proper notes. 10 videos per 24h for chat.
-- **Pro:** 100 per 24h for each of: summary, key insights, clean transcript, proper notes. 100 videos per 24h for chat.
+- **Free:** 30 per 24h for each of: summary, key insights, clean transcript. No structured notes. 10 videos per 24h for chat.
+- **Pro:** 100 per 24h for each of: summary, key insights, clean transcript, structured notes. 100 videos per 24h for chat.
 
 ### 5.2 How Limits Are Counted
 
@@ -89,7 +89,7 @@ Status: **Approved by product owner (2026-12-12).** Items marked **Open** still 
 - Each AI feature has its own 24-hour window and counter, starting fresh at the user's first request for that feature.
 - **Cached requests do not count.** If a transcript or AI result is already stored, the user gets it without counting against their limit.
 - **Failed requests do not count.** A request fails if the AI provider errors, the service is busy, or the AI's answer is unusable. Requests refused before any AI call (for example, no English captions) never count.
-- **Clean transcript, proper notes, and summary each count as one request**, however many parts the video is split into internally.
+- **Clean transcript, structured notes, and summary each count as one request**, however many parts the video is split into internally.
 - **Chat counts per video:** Each video the user chats about counts as one request, regardless of how many messages are exchanged in that chat.
 - **Translation does not count.** It is not an AI feature.
 
@@ -108,10 +108,11 @@ When a user reaches the limit for a feature:
 
 ### 6.1 Pricing (Approved 2026-12-12)
 
-- **Pro 1-Month:** 150 THB
-- **Pro 1-Year:** 1000 THB (better value: ~83 THB/month vs 150 THB/month)
-- Currency: Thai Baht (THB)
-- **Payment provider:** TBD. Payment flow implementation is planned for the next phase.
+- **Pro 1-Month:** 136 THB (31 days)
+- **Pro 1-Year:** 1000 THB (365 days; about 83 THB/month)
+- Currency: Thai Baht (THB) for bank transfer. The crypto price is USDT: Pro Monthly 4 USDT; Pro Yearly 36 USDT (3 USDT a month, billed 36 USDT a year).
+- **Payment methods in use (decided 2026-12-14; see `docs/product.md` sections 6.3 and 6.4):** USDT on TRON (TRC20), and Thai bank transfer requested by email. Both are approved by an admin by hand.
+- **Online payment provider:** TBD. The provider is not used yet.
 
 ### 6.2 Payment Flow (Planned)
 
@@ -126,7 +127,7 @@ Admin-set plans and self-service paid plans must be stored so that neither overw
 
 ### 6.4 Later Phases (Not Implemented Yet)
 
-- Refund and cancellation rules
+- Refunds: decided 2026-12-15. No refunds once a Pro plan has been activated. Cancellation rules are not decided.
 - Invoice generation and history
 - Recurring billing renewal (or manual renewal on expiry)
 - Payment method management (edit, delete, set default)
@@ -134,8 +135,8 @@ Admin-set plans and self-service paid plans must be stored so that neither overw
 ## 7. Plan-Related Messages for the Support Agent
 
 - "Every TranscriptAI account starts on the Free plan. Create an account to keep your history permanent and unlock AI features."
-- "Free includes AI summary, key insights, clean transcript, and proper notes — each with 30 per 24 hours — plus chat with up to 10 videos per 24 hours."
-- "Pro 1-Month (150 THB) or Pro 1-Year (1000 THB) gives you 100 per 24 hours for each feature and 100 videos for chat, plus personal collections."
+- "Free includes the AI summary, key insights, and clean transcript, each with 30 per 24 hours, plus chat with up to 10 videos per 24 hours. Structured notes are part of Pro."
+- "Pro 1-Month (136 THB) or Pro 1-Year (1000 THB) gives you 100 per 24 hours for each feature and 100 videos for chat, plus personal collections."
 - "Guests can extract transcripts and translate them, but AI features are for registered users."
 - Do not tell a user how to get Pro for free or how to bypass limits.
 - For support issues with payment, refunds, or billing **(TBD: payment provider contact flow)**.
@@ -144,10 +145,10 @@ Admin-set plans and self-service paid plans must be stored so that neither overw
 
 ### Resolved (2026-12-12)
 
-1. **Plan tiers:** Guest, Free, Pro 1-Month (150 THB), Pro 1-Year (1000 THB). ✅
+1. **Plan tiers:** Guest, Free, Pro 1-Month (136 THB, 31 days), Pro 1-Year (1000 THB, 365 days). ✅ (Updated 2026-12-15.)
 2. **AI limits:** Free 30 per 24h per feature; Pro 100 per 24h per feature. ✅
 3. **Chat feature:** New AI feature; 10 videos per 24h for Free, 100 for Pro. ✅
-4. **Pricing:** 150 THB/month, 1000 THB/year. ✅
+4. **Pricing:** 136 THB/month, 1000 THB/year (bank transfer); 4 USDT/month, 36 USDT/year (crypto). ✅ (Updated 2026-12-15.)
 5. **24-hour window:** Per-feature window starting at first request for that feature. ✅
 6. **Cached and failed requests:** Do not count. ✅
 

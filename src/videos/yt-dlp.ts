@@ -36,6 +36,11 @@ export const FETCH_VIDEO_INFO = Symbol('FETCH_VIDEO_INFO');
 
 const COOKIE_HEADER = /^# (Netscape )?HTTP Cookie File/;
 
+/** True when the text starts with the Netscape cookies.txt header. */
+export function isNetscapeCookies(content: string): boolean {
+  return COOKIE_HEADER.test(content);
+}
+
 // Fails at startup rather than on the first request. Never echo the contents:
 // cookies are login credentials.
 export function assertCookiesFile(path: string): void {
@@ -47,7 +52,7 @@ export function assertCookiesFile(path: string): void {
       cause: error,
     });
   }
-  if (!COOKIE_HEADER.test(content)) {
+  if (!isNetscapeCookies(content)) {
     throw new Error(
       'YT_DLP_COOKIES_FILE is not a Netscape-format cookies.txt file.',
     );

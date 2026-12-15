@@ -17,11 +17,15 @@ export const PRO_DAYS: Record<ProPlan, number> = {
   pro_yearly: 365,
 };
 
-/** AI requests allowed in one window. Pro's limit is one pool across all AI features. */
+/**
+ * AI requests allowed per AI feature in one window (docs/product.md section 6,
+ * decided 2026-12-14). Each feature has its own count and window; see
+ * ai-usage.repository.ts.
+ */
 export const AI_LIMITS: Record<Tier, number> = {
   guest: 10,
-  free: 40,
-  pro: 40,
+  free: 30,
+  pro: 100,
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

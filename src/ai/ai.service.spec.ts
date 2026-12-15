@@ -185,7 +185,7 @@ describe('AiService', () => {
         provider: 'openai',
         model: 'm',
       },
-      40,
+      100,
     );
     expect(finish).toHaveBeenCalledWith('1', {
       status: 'succeeded',
@@ -276,7 +276,7 @@ describe('AiService', () => {
       expect(touch).not.toHaveBeenCalled();
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '7', guestSessionId: null }),
-        40,
+        100,
       );
     });
 
@@ -287,7 +287,7 @@ describe('AiService', () => {
 
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '7' }),
-        40,
+        30,
       );
     });
 
@@ -307,7 +307,7 @@ describe('AiService', () => {
       await expect(summary('my', '7')).resolves.toMatchObject({ language: 'my' });
       expect(reserve).toHaveBeenCalledWith(
         expect.objectContaining({ feature: 'summary', outputLanguage: 'my' }),
-        40,
+        30,
       );
     });
 
@@ -327,7 +327,7 @@ describe('AiService', () => {
       expect(reserve).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({ feature: 'key_insights' }),
-        40,
+        100,
       );
     });
 

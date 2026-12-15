@@ -261,7 +261,11 @@ export class AiService {
       throw this.toHttpError(error);
     }
     if (callId === null) {
-      throw this.toHttpError(new AiLimitError(`You are in the daily limit of ${limit} AI requests.`));
+      throw this.toHttpError(
+        new AiLimitError(
+          `You have reached your AI limit of ${limit} for this 24-hour period. Please try again later.`,
+        ),
+      );
     }
 
     const startedAt = Date.now();
@@ -312,10 +316,7 @@ export class AiService {
   private toHttpError(error: unknown): HttpException {
     this.logger.warn(`AI generation failed: ${String(error)}`);
     if (error instanceof AiLimitError) {
-      return new HttpException(
-        'You have reached your AI limit for this 24-hour period. Please try again later.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      return new HttpException(error.message, HttpStatus.TOO_MANY_REQUESTS);
     }
     if (error instanceof AiNotConfiguredError) {
       return new ServiceUnavailableException('AI features are not set up yet.');

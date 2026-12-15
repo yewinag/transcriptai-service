@@ -122,7 +122,8 @@ Copy `.env.example` to `.env`. Never commit `.env`. Names only are listed here; 
 | `AI_MODEL` | No | Model name. Code default `gpt-6-luna`. |
 | `AI_BASE_URL` | No | Only for another OpenAI-compatible provider (for example DeepSeek) |
 | `AI_JSON_MODE` | No | Must be one of the allowed JSON modes; any other value is rejected with an error |
-| `YT_DLP_COOKIES_FILE` | No | Netscape cookies file for yt-dlp when YouTube asks for a bot check. Use a throwaway account. |
+| `YT_DLP_COOKIES_FILE` | No | Netscape cookies file for yt-dlp when YouTube asks for a bot check. Use a throwaway account. Local development. |
+| `YT_DLP_COOKIES_B64` | No | Base64 of the same cookies file, for Fly. Decoded to `/tmp/yt-dlp-cookies.txt` at startup. Set as a Fly secret. Do not set together with `YT_DLP_COOKIES_FILE`. |
 | `YOUTUBE_DL_SKIP_PYTHON_CHECK` | No | Skips the Python check for yt-dlp |
 | `AI_DAILY_LIMIT` | **Not used** | Listed in `.env.example`, but no code reads it. Open decision (see `docs/product.md` section 10). |
 
@@ -133,6 +134,17 @@ Copy `.env.example` to `.env`. Never commit `.env`. Names only are listed here; 
 3. `npm run migration:run`
 4. `npm run start:dev`
 5. Check that the API is up on the `PORT` value.
+
+---
+
+### 3.6 Plans and Pro Setup (ready 2026-12-15)
+
+- **Plan rules:** `src/users/functions/plan-rules.ts`. Plan values are `free`, `pro_monthly` (Pro 1-Month) and `pro_yearly` (Pro 1-Year), stored in `users.plan` and `user_plan_changes` (migration 0019).
+- **Pro lengths:** `PRO_DAYS` in `plan-rules.ts`: `pro_monthly` 31 days, `pro_yearly` 365 days. These match `docs/subscription-plans.md` section 6.1.
+- **AI limits:** `AI_LIMITS` in `plan-rules.ts` is guest 10, free 30, pro 100, per AI feature. Each feature has its own count and 24-hour window, kept in `ai_usage_logs` (`ai-usage.repository.ts` filters by `feature`). No migration was needed. The limit message comes from `ai.service.ts`.
+- **Setting Pro:** an admin sets the plan through `/admin` (admin role required), or on the Users page of the admin website. Set Pro only after the payment is confirmed (`docs/product.md` section 6.5).
+- **Prices shown to customers:** `fe/src/data/pricing.ts` (plans) and `fe/src/data/payment.ts` (payment page). Keep both in line with `docs/subscription-plans.md` section 6.1.
+- **Payment page:** `fe/src/app/payment/`. It needs `PAYMENT_WALLET_ADDRESS` (section 5.1) and a signed-in user with a name.
 
 ---
 
@@ -162,6 +174,9 @@ The hosting platform is **Fly.io** (decided 2026-12-11).
 - [ ] Admin account created (`admin:create`)
 - [ ] Health and a sample transcript request work
 - [ ] AI key is set only if AI calls are approved (each call costs money)
+- [x] `AI_LIMITS` in `plan-rules.ts` and the per-feature counting match the decided limits (section 3.6)
+- [ ] `PAYMENT_WALLET_ADDRESS` is set for the website on the target host, and the wallet address is the one the team approved
+- [ ] Pricing shown on the website matches `docs/subscription-plans.md` section 6.1
 
 ---
 
@@ -186,6 +201,9 @@ The hosting platform is **Fly.io** (decided 2026-12-11).
 | `AGENT_API_URL` | Agent service base URL. Required for the support chat. |
 | `AGENT_API_KEY` | Agent service key. Server only. |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Analytics ID. Public by design. |
+| `PAYMENT_WALLET_ADDRESS` | USDT (TRC20, TRON) wallet address shown on the payment page. Server side only (read in `src/app/payment/page.tsx`). Change it here, not in code. |
+
+The support email is in `fe/src/data/contact.ts`, not in an environment variable.
 
 Never put a secret in a `NEXT_PUBLIC_` variable.
 
@@ -206,3 +224,5 @@ Never put a secret in a `NEXT_PUBLIC_` variable.
 2. Rewrite `fe/staging_deployment.md` for the NestJS backend and Fly.io. **Open**
 3. Fix the stale commands in `transcriptai-db-fly/readme.md` and the Vite template text in `admin-transcriptai/README.md`. **Open**
 4. Decide where the website and admin are hosted on Fly.io (not yet in the repo). **Open**
+5. ~~Change `AI_LIMITS` and the per-feature AI counting in the code to the decided limits.~~ **Done 2026-12-15** (`docs/product.md` section 9). Run the live DB test `test/ai-usage.db-spec.ts` against a local database before deploy.
+6. Confirm who approves Pro payments outside working hours (`docs/product.md` section 10, item 9). **Open**

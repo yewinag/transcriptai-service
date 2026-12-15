@@ -4,7 +4,7 @@ Written for: the team. A snapshot of what the product does today, what is in the
 
 **Version:** v1 (stable baseline)
 **Snapshot date:** 2026-12-11
-**Last updated:** 2026-12-14 (chat with AI about a transcript frozen; per-feature AI limits decided; Pro Monthly and Pro Yearly plans in the admin; analytics and privacy rules added in section 7.1, extension analytics built (off until VITE_GA_MEASUREMENT_ID is set); see sections 4, 6, 7, 8, 9 and 10)
+**Last updated:** 2026-12-15: pricing announced on the pricing page: Pro 1-Month 136 THB or 4 USDT, Pro 1-Year 1,000 THB or 36 USDT; Pro can be set by an admin after a payment is checked (section 6.5); refunds: none once Pro is activated; customer-service knowledge base updated. Earlier: 2026-12-14 (chat with AI about a transcript frozen; per-feature AI limits decided; Pro Monthly and Pro Yearly plans in the admin; analytics and privacy rules added in section 7.1, extension analytics built (off until VITE_GA_MEASUREMENT_ID is set); see sections 4, 6, 7, 8, 9 and 10)
 **Based on:** the repository code (branch `feature/be-database`, latest commit `57752e1`) and team decisions of 2026-12-11. Where the code is the source of truth, this document follows the code.
 
 Items marked **Open** still need a team decision.
@@ -62,7 +62,7 @@ TranscriptAI is a working prototype. It is not yet launched.
 | AI provider | OpenAI | Decided for now. The provider stays swappable; DeepSeek may be added later. |
 | Chat with AI about a transcript | Frozen (2026-12-14). Code exists in the Node.js service, the website and the extension; it is not in the MVP and not launched. | Not tested against live OpenAI. Do not promise it to users. See section 10. |
 | Deployment | Not launched | Hosting: Fly.io (decided 2026-12-11). See the developer guide. |
-| Billing | Decided 2026-12-14: Pro is paid by crypto transfer (USDT TRC20, section 6.3), or by Thai bank transfer after an email request (section 6.4). Both are approved by an admin in the admin tool. The payment page is built. | No online payment provider. |
+| Billing | Announced 2026-12-15. Pro is paid by crypto transfer (USDT TRC20, section 6.3), or by Thai bank transfer after an email request (section 6.4). Both are approved by an admin, who sets the plan in the admin tool (section 6.5). The payment page is built. Refunds: none once Pro is activated. | No online payment provider. |
 
 ## 5. Service Responsibilities (Decided)
 
@@ -95,6 +95,8 @@ There are three plan types: **Free** (for guests and registered users), **Pro Mo
 
 Pro Monthly and Pro Yearly have the same features and limits. They are separate plan values in the code (`pro_monthly`, `pro_yearly`, migration 0019). An admin chooses the plan, and the period follows from it.
 
+Customer-facing names (decided 2026-12-15): **Pro 1-Month** is Pro Monthly, and **Pro 1-Year** is Pro Yearly. The customer-service agent and the subscription plan document use these names.
+
 ### 6.3 Pro payment flow, crypto (decided 2026-12-14; payment page built, approval by hand)
 
 Pro is paid by a crypto transfer, and an admin approves it by hand. No payment provider or webhook is used. The steps are:
@@ -124,9 +126,20 @@ For users who have no crypto wallet, or prefer not to use crypto. Nothing is pai
 4. When the admin confirms the payment, the admin sets the user's plan to Pro in the admin tool, with the bank transfer noted in the plan change history.
 5. Target: within 2 minutes of confirmation. (The crypto flow in section 6.3 targets 5 minutes.)
 
-Amounts (decided 2026-12-14): Pro Monthly 136 THB; Pro Yearly 1,000 THB. The approved plan document (2026-12-12) says 150 THB a month; the 136 THB figure is the one decided on 2026-12-14 and replaces it for bank transfers.
+Amounts (decided 2026-12-14, confirmed 2026-12-15): Pro Monthly 136 THB; Pro Yearly 1,000 THB. `subscription-plans.md` now says the same.
 
-Pro period: decided 2026-12-14 as 31 days for Pro Monthly and 365 days for Pro Yearly (section 6.1). The approved plan document says 1 month and 1 year; it is unchanged until the team decides. Not decided yet: who covers approvals outside working hours, and refunds.
+Pro period: 31 days for Pro Monthly and 365 days for Pro Yearly (section 6.1; confirmed 2026-12-15). `subscription-plans.md` now says the same.
+
+Refunds (decided 2026-12-15): no refunds once a Pro plan has been activated. Not decided yet: who covers approvals outside working hours.
+
+### 6.5 Setting a Pro plan in the admin (ready 2026-12-15)
+
+1. Confirm the payment first. For USDT, check the transaction ID on the screenshot on the blockchain explorer (section 6.3, step 5). For bank transfer, confirm the transfer by email (section 6.4).
+2. Find the user in the admin Users page (search by email or user ID). The payment match by user name is open (section 10).
+3. Set the plan to Pro Monthly (31 days) or Pro Yearly (365 days). Note the transaction ID, or "bank transfer".
+4. Check the user's plan change history.
+
+Do not set Pro without a confirmed payment. To renew, the user pays again, and an admin sets the plan again. The period starts when the plan is set.
 
 ### 6.2 User types
 
@@ -191,13 +204,13 @@ The code currently runs these values. The decided limits in section 6 (2026-12-1
 
 | Topic | Decided or approved plan says | Code does |
 |---|---|---|
-| Free AI limit | 30 per 24 hours for each AI feature (decided 2026-12-14) | 40 per 24 hours, one pool shared by all AI features |
-| Pro AI limit | 100 per 24 hours for each AI feature, monthly and yearly (decided 2026-12-14) | 40 per 24 hours, one pool shared by all AI features |
+| Free AI limit | 30 per 24 hours for each AI feature (decided 2026-12-14) | 30 per 24 hours for each AI feature, own window per feature (changed 2026-12-15) |
+| Pro AI limit | 100 per 24 hours for each AI feature, monthly and yearly (decided 2026-12-14) | 100 per 24 hours for each AI feature, own window per feature (changed 2026-12-15) |
 | Free features | All four AI features, 30 each (`subscription-plans.md`) | Summary, clean transcript, key insights. No structured notes. |
 | Translation | Not an AI feature; all users (`subscription-plans.md`) | All users |
 | Global daily AI cap | Not in the plan document | `.env.example` mentions `AI_DAILY_LIMIT=20`, but no code reads it. Not implemented. |
 | Guest 7-day cleanup | Required | Session expiry is stored; cleanup job is not built |
-| Limit message | "You have reached your AI limit of {limit} for this 24-hour period. Please try again later.", with the user's own limit (decided 2026-12-14) | "You are in the daily limit of N AI requests." |
+| Limit message | "You have reached your AI limit of {limit} for this 24-hour period. Please try again later.", with the user's own limit (decided 2026-12-14) | Same message, with the user's own limit (changed 2026-12-15) |
 
 Other gaps:
 1. Burmese translation quality has not been reviewed.
@@ -219,8 +232,8 @@ Decided on 2026-12-11 for support chat: guests and signed-in users can chat; cha
 4. Decide whether to keep the Claude generator in the code. **Open**
 5. Decide the support chat retention period. **Open**
 7. Decide who can be an admin and how the first admin is created. **Open**
-8. Decide what the pricing page says before launch. **Open**
-9. Payment: crypto transfer (section 6.3) and bank transfer requested by email (section 6.4) are decided and the payment page is built. Open points: approval cover outside working hours, and handling of wrong amounts and refunds. The Burmese text on the payment page needs a native speaker's review before launch. **Open**
+8. Pricing wording: **Decided and announced 2026-12-15.** Prices: Pro 1-Month 136 THB or 4 USDT; Pro 1-Year 1,000 THB or 36 USDT (3 USDT a month, billed 36 USDT a year). Still to align: the pricing page says "Monthly" and "Yearly", while the agent and plan doc say "Pro 1-Month" and "Pro 1-Year". **Open (naming only)**
+9. Payment: crypto transfer (section 6.3) and bank transfer requested by email (section 6.4) are decided and the payment page is built. Refunds are decided (none once activated, 2026-12-15). Open points: approval cover outside working hours, and handling of wrong amounts. The Burmese text on the payment page needs a native speaker's review before launch. **Open**
 10. Chrome extension: decide whether it is in the MVP (Decision 2 in its plan), the v1 scope (Decision 1), and how it reaches the backend without the API key (Decision 4; recommended: through the website server). **Open**
 11. Chat with AI about a transcript: **Frozen** by the product owner on 2026-12-14. When it is unfrozen, decide: the product flow (proposed: one-time chat, with an answer kept only after a thumbs up or down); where unrated answers are held and for how long (proposed: a temporary server-side store, 15-minute expiry); whether unrated answers count toward the daily limit; whether guests and the extension get the feature; and whether the current conversation tables are replaced. **Open**
 15. Extension analytics (section 7.1): the transport (GA4 browser collection endpoint, no secret) and the event list are **decided and built**, 2026-12-14. Still open: (a) whether the extension asks users to opt in before any event is sent; until that is decided, set `VITE_GA_MEASUREMENT_ID` only for builds where it is settled; (b) confirm that the GA4 property matches the website's measurement ID. **Open**

@@ -14,7 +14,7 @@ describe('plan rules', () => {
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   it('sets the limits from the approved plan', () => {
-    expect(AI_LIMITS).toEqual({ guest: 10, free: 40, pro: 40 });
+    expect(AI_LIMITS).toEqual({ guest: 10, free: 30, pro: 100 });
   });
 
   it('gives both Pro plans the Pro tier', () => {

@@ -99,6 +99,13 @@ describe('AiUsageRepository (live MySQL)', () => {
     expect(results.filter((id) => id !== null)).toHaveLength(3);
   });
 
+  it('counts each AI feature in its own limit', async () => {
+    // Summary uses up its limit; key insights still has its own.
+    expect(await repository.reserve(call(), 1)).not.toBeNull();
+    expect(await repository.reserve(call(), 1)).toBeNull();
+    expect(await repository.reserve({ ...call(), feature: 'key_insights' }, 1)).not.toBeNull();
+  });
+
   it('does not count a failed request', async () => {
     const id = await repository.reserve(call(), 1);
     await repository.finish(id!, { status: 'failed', errorCode: 'busy', durationMs: 5 });

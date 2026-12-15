@@ -42,11 +42,12 @@ export class AiUsageRepository {
 
   /**
    * Records one user request that is about to be made and returns its id, or
-   * null if the account's AI limit is used up in the current window.
+   * null if the owner's limit for this AI feature is used up in the current window.
    *
-   * The window starts at the owner's first counted request and lasts
-   * WINDOW_HOURS. Failed requests are not counted. The lock stops two requests
-   * from both taking the last place.
+   * Each AI feature has its own count and window. The window starts at the
+   * owner's first counted request for that feature and lasts WINDOW_HOURS.
+   * Failed requests are not counted. The lock stops two requests from both
+   * taking the last place.
    */
   async reserve(call: NewAiCall, limit: number): Promise<string | null> {
     const runner = this.dataSource.createQueryRunner();
@@ -78,22 +79,24 @@ export class AiUsageRepository {
   }
 
   /**
-   * Counted requests since the window started. The window starts at the
-   * earliest counted request that is still inside the last WINDOW_HOURS. If
-   * there is none, the window is empty and used is 0.
+   * Counted requests for this owner and this AI feature since the window
+   * started. The window starts at the earliest counted request for the feature
+   * that is still inside the last WINDOW_HOURS. If there is none, the window is
+   * empty and used is 0.
    */
   private async usedInWindow(
     runner: { query: (sql: string, params?: unknown[]) => Promise<unknown[]> },
-    owner: AiOwner,
+    call: NewAiCall,
   ): Promise<{ used: number }> {
-    const [who, ownerParams] = ownerFilter(owner);
-    const counted = `${who} AND status <> 'failed'`;
+    const [who, ownerParams] = ownerFilter(call);
+    const counted = `${who} AND feature = ? AND status <> 'failed'`;
+    const countedParams = [...ownerParams, call.feature];
     const [row] = (await runner.query(
       `SELECT COUNT(*) AS used FROM ai_usage_logs ` +
         `WHERE ${counted} AND created_at >= ( ` +
         `SELECT MIN(created_at) FROM ai_usage_logs ` +
         `WHERE ${counted} AND created_at > UTC_TIMESTAMP() - INTERVAL ${WINDOW_HOURS} HOUR)`,
-      [...ownerParams, ...ownerParams],
+      [...countedParams, ...countedParams],
     )) as { used: string | number }[];
     return { used: Number(row.used) };
   }
