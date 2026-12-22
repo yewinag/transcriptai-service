@@ -30,7 +30,7 @@ const SESSION_SQL = [
 ];
 
 function createSessionPool(options: PoolOptions) {
-  const pool = mysql.createPool(options);
+  const pool = mysql.createPool({ ...options, allowPublicKeyRetrieval: true });
   pool.on('connection', (connection) => {
     // Queued ahead of any application query on this connection.
     for (const sql of SESSION_SQL) {
