@@ -1,0 +1,8 @@
+transcriptai-service/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml
+├── src/
+├── Dockerfile
+├── package.json
+└── ...
