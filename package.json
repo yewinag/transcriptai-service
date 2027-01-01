@@ -29,7 +29,8 @@
     "test:live": "vitest run --config ./vitest.config.live.ts",
     "test:db": "vitest run --config ./vitest.config.db.ts",
     "url:info": "node scripts/url-google-info.mjs",
-    "url:info:test": "node --test scripts/url-google-info.test.mjs"
+    "url:info:test": "node --test scripts/url-google-info.test.mjs",
+    "postinstall": "node -e \"process.exit(0)\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
