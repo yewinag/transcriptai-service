@@ -45,7 +45,10 @@ jobs:
             echo "Branch: $GITHUB_REF"
             echo "Event: $GITHUB_EVENT_NAME"
             echo "Actor: $GITHUB_ACTOR"
-        
+      - name: Check AWS Region
+        run: | 
+            echo "AWS Region: $AWS_REGION"
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
