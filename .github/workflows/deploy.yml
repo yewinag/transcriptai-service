@@ -62,10 +62,6 @@ jobs:
                 console.log('OIDC issuer:', payload.iss);
                 console.log('OIDC audience:', payload.aud);
                 console.log('OIDC subject:', payload.sub);
-                
-      - name: Check AWS Region
-        run: | 
-            echo "AWS Region: $AWS_REGION"
             
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
