@@ -45,6 +45,11 @@ jobs:
             echo "Branch: $GITHUB_REF"
             echo "Event: $GITHUB_EVENT_NAME"
             echo "Actor: $GITHUB_ACTOR"
+      - name: Verify AWS role configuration
+        run: |
+            echo "Role ARN: arn:aws:iam::090308276093:role/transcriptai-ecr-deploy"
+            echo "AWS Region: $AWS_REGION"
+            
       - name: Check AWS Region
         run: | 
             echo "AWS Region: $AWS_REGION"
